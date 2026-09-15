@@ -1,0 +1,20 @@
+{
+  "title": "Video of a House Interior",
+  "creator": "Kindel Media",
+  "platform": "Pexels",
+  "sourcePage": "https://www.pexels.com/video/video-of-a-house-interior-7578554/",
+  "sourceDownload": "https://videos.pexels.com/video-files/7578554/7578554-uhd_3840_2160_30fps.mp4",
+  "license": "https://www.pexels.com/license/",
+  "credit": "Stock footage by Kindel Media / Pexels",
+  "attributionRequired": false,
+  "usage": "Commercial website hero; stock design inspiration, not a CDRC client project",
+  "originalWidth": 3840,
+  "originalHeight": 2160,
+  "fps": 30,
+  "durationSeconds": 10.133333,
+  "originalFile": "interior-7578554-4k-original.mp4",
+  "desktopFile": "cdrc-interior-stock-4k.mp4",
+  "mobileFile": "cdrc-interior-stock-1080.mp4",
+  "poster": "cdrc-interior-stock-poster.jpg",
+  "processing": "H.264 encode CRF23 fast preset, yuv420p, fast-start; all audio removed; 4K dimensions retained; 1080p version downscaled; no scene changes"
+}

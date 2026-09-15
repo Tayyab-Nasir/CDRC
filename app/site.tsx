@@ -18,6 +18,8 @@ import {
   ArrowDown,
   ArrowLeft,
   ArrowRight,
+  Pause,
+  Play,
   Plus,
   Menu,
   Check,
@@ -232,6 +234,35 @@ export default function Site({ page, slug }: { page: Page; slug?: string }) {
           },
         });
       });
+      // Give the studio's italic signature its own ink-like reveal.
+      gsap.utils
+        .toArray<HTMLElement>("main em, .contact-banner em")
+        .forEach((el) => {
+          if (el.closest(".process-scene")) return;
+          gsap.fromTo(
+            el,
+            {
+              clipPath: "inset(-20% 105% -20% -5%)",
+              y: 24,
+              skewX: -7,
+              opacity: 0.35,
+            },
+            {
+              clipPath: "inset(-20% -5% -20% -5%)",
+              y: 0,
+              skewX: 0,
+              opacity: 1,
+              duration: 1.65,
+              ease: "power3.out",
+              delay: el.closest(".hero") ? 0.45 : 0.12,
+              scrollTrigger: {
+                trigger: el.closest("h1,h2,h3,p,a") || el,
+                start: "top 88%",
+                toggleActions: "play none none reverse",
+              },
+            },
+          );
+        });
       gsap.utils.toArray<HTMLElement>(".brand-watermark").forEach((el) =>
         gsap.fromTo(
           el,
@@ -313,6 +344,7 @@ export default function Site({ page, slug }: { page: Page; slug?: string }) {
             scrollTrigger: {
               trigger: ".selected-work",
               pin: true,
+              refreshPriority: 10,
               start: "top top",
               end: () => "+=" + (rail.scrollWidth - window.innerWidth),
               scrub: 0.7,
@@ -331,11 +363,14 @@ export default function Site({ page, slug }: { page: Page; slug?: string }) {
         },
       });
     }, root);
-    const refresh = () => ScrollTrigger.refresh();
+    const refresh = () => {
+      ScrollTrigger.sort();
+      ScrollTrigger.refresh();
+    };
     window.addEventListener("load", refresh);
     document.fonts.ready.then(refresh);
     const anchorFrame = requestAnimationFrame(() => {
-      ScrollTrigger.refresh();
+      refresh();
       if (initialAnchorHandled.current) return;
       initialAnchorHandled.current = true;
       const target =
@@ -349,7 +384,7 @@ export default function Site({ page, slug }: { page: Page; slug?: string }) {
         );
       }
     });
-    const resize = new ResizeObserver(() => ScrollTrigger.refresh());
+    const resize = new ResizeObserver(refresh);
     if (root.current) resize.observe(root.current);
     return () => {
       cancelAnimationFrame(anchorFrame);
@@ -683,19 +718,80 @@ export default function Site({ page, slug }: { page: Page; slug?: string }) {
 }
 
 function Hero({ motion }: { motion: boolean }) {
-  const [slide, setSlide] = useState(0);
+  const [slide, setSlide] = useState(-1);
+  const [paused, setPaused] = useState(false);
+  const [playing, setPlaying] = useState(false);
+  const [filmSource, setFilmSource] = useState<string>();
+  const film = useRef<HTMLVideoElement>(null);
   const slides = [projects[0], projects[1], projects[2]],
-    current = slides[slide];
+    current = slides[Math.max(0, slide)];
+  const isFilm = slide === -1;
+  useEffect(() => {
+    if (motion && !filmSource) {
+      setFilmSource(
+        matchMedia("(max-width: 767px)").matches
+          ? "/videos/cdrc-interior-stock-1080.mp4"
+          : "/videos/cdrc-interior-stock-4k.mp4",
+      );
+    }
+  }, [motion, filmSource]);
+  useEffect(() => {
+    const video = film.current;
+    if (!video || !isFilm) return;
+    let visible = false;
+    let disposed = false;
+    const sync = () => {
+      if (motion && !paused && visible && !document.hidden && filmSource) {
+        video.play().catch(() => {
+          if (!disposed) setPlaying(false);
+        });
+      } else video.pause();
+    };
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        visible = entry.isIntersecting;
+        sync();
+      },
+      { threshold: 0.05 },
+    );
+    observer.observe(video);
+    document.addEventListener("visibilitychange", sync);
+    return () => {
+      disposed = true;
+      observer.disconnect();
+      document.removeEventListener("visibilitychange", sync);
+      video.pause();
+    };
+  }, [motion, paused, isFilm, filmSource]);
   return (
-    <section className="hero">
+    <section className={`hero ${isFilm ? "hero-film" : ""}`}>
       <div className="hero-visual">
-        <img
-          className="hero-image"
-          src={image(current.image)}
-          alt={`${current.title}, ${current.place}`}
-          fetchPriority="high"
-        />
-        <HeroCanvas src={image(current.image)} enabled={motion} />
+        {isFilm ? (
+          <video
+            ref={film}
+            className="hero-video"
+            src={filmSource}
+            poster="/images/cdrc-interior-stock-poster.jpg"
+            muted
+            loop
+            playsInline
+            preload="none"
+            aria-label="Design inspiration film: a modern interior with warm timber, leather seating and natural light"
+            onPlay={() => setPlaying(true)}
+            onPause={() => setPlaying(false)}
+            onError={() => setPlaying(false)}
+          />
+        ) : (
+          <>
+            <img
+              className="hero-image"
+              src={image(current.image)}
+              alt={`${current.title}, ${current.place}`}
+              fetchPriority="high"
+            />
+            <HeroCanvas src={image(current.image)} enabled={motion} />
+          </>
+        )}
       </div>
       <div className="hero-shade" />
       <div className="hero-topline">
@@ -717,15 +813,17 @@ function Hero({ motion }: { motion: boolean }) {
       </div>
       <Link
         className="hero-orbit"
-        href={`/projects/${current.slug}`}
-        aria-label={`Explore ${current.label}`}
+        href={isFilm ? "/services" : `/projects/${current.slug}`}
+        aria-label={
+          isFilm ? "Explore our expertise" : `Explore ${current.label}`
+        }
         data-cursor="Explore"
       >
         <Arrow />
         <span>
           EXPLORE
           <br />
-          THE PROJECT
+          {isFilm ? "OUR EXPERTISE" : "THE PROJECT"}
         </span>
       </Link>
       <div className="hero-bottom">
@@ -733,20 +831,57 @@ function Hero({ motion }: { motion: boolean }) {
           Scroll to explore <ArrowDown size={16} />
         </a>
         <span className="hero-location">
-          0{slide + 1} / {current.place.toUpperCase()}
+          {isFilm
+            ? "INTERIOR FILM / DESIGN INSPIRATION"
+            : `0${slide + 1} / ${current.place.toUpperCase()}`}
         </span>
-        <div className="slide-controls" aria-label="Featured projects">
-          {slides.map((p, i) => (
+        <div className="hero-media-controls">
+          {isFilm && (
             <button
-              aria-label={`Show ${p.label}`}
-              aria-pressed={slide === i}
-              key={p.slug}
-              onClick={() => setSlide(i)}
+              className="film-toggle"
+              disabled={!motion}
+              aria-label={
+                !motion
+                  ? "Film paused — turn motion on to play"
+                  : playing
+                    ? "Pause interior film"
+                    : "Play interior film"
+              }
+              onClick={() => {
+                if (playing) setPaused(true);
+                else {
+                  setPaused(false);
+                  film.current?.play().catch(() => setPlaying(false));
+                }
+              }}
             >
-              0{i + 1}
+              {playing ? <Pause size={16} /> : <Play size={16} />}
+            </button>
+          )}
+          <div
+            className="slide-controls"
+            aria-label="Featured film and projects"
+          >
+            <button
+              aria-label="Show interior film"
+              aria-pressed={isFilm}
+              onClick={() => setSlide(-1)}
+            >
+              Film
               <span />
             </button>
-          ))}
+            {slides.map((p, i) => (
+              <button
+                aria-label={`Show ${p.label}`}
+                aria-pressed={slide === i}
+                key={p.slug}
+                onClick={() => setSlide(i)}
+              >
+                0{i + 1}
+                <span />
+              </button>
+            ))}
+          </div>
         </div>
       </div>
     </section>

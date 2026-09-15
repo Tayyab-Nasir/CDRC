@@ -58,6 +58,8 @@ p {
   margin: 0;
 }
 em {
+  display: inline-block;
+  max-width: 100%;
   font-family: var(--font-display);
   font-weight: 400;
 }
@@ -3248,5 +3250,59 @@ html.lenis {
   .is-scrubbed .process-copy .text-link {
     margin-top: 16px;
     font-size: 14px;
+  }
+}
+
+/* Interior film and its persistent, accessible playback control. */
+.hero-video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.hero-film .hero-shade {
+  background: linear-gradient(180deg, #10101070, #10101010 32%, #1010109c 100%);
+}
+.hero-media-controls {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}
+.film-toggle {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border: 1px solid #ffffff70;
+  border-radius: 50%;
+  background: #10101028;
+  color: white;
+  backdrop-filter: blur(8px);
+  cursor: pointer;
+  transition:
+    background 0.3s,
+    border-color 0.3s;
+}
+.film-toggle:hover {
+  background: #b1a08f70;
+  border-color: #fff;
+}
+.film-toggle:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+@media (max-width: 767px) {
+  .hero-media-controls {
+    gap: 16px;
+  }
+  .hero-media-controls .slide-controls {
+    gap: 14px;
+  }
+  .hero-media-controls .slide-controls button {
+    min-height: 44px;
+  }
+  .hero-media-controls .slide-controls button[aria-pressed="true"] span {
+    width: 12px;
   }
 }

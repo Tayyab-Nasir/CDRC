@@ -295,6 +295,8 @@ export function Process({ motion }: { motion: boolean }) {
           end: "bottom bottom",
           scrub: 0.55,
           invalidateOnRefresh: true,
+          // Measure after the upstream desktop portfolio pin adds its spacing.
+          refreshPriority: -10,
         },
       });
       timeline.eventCallback("onUpdate", () =>
@@ -356,7 +358,10 @@ export function Process({ motion }: { motion: boolean }) {
         { scaleX: 1, duration: 4, ease: "none" },
         0,
       );
-      const refresh = requestAnimationFrame(() => ScrollTrigger.refresh());
+      const refresh = requestAnimationFrame(() => {
+        ScrollTrigger.sort();
+        ScrollTrigger.refresh();
+      });
       return () => {
         cancelAnimationFrame(refresh);
         root.classList.remove("is-scrubbed");
