@@ -1,0 +1,1201 @@
+"use client";
+import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { gsap } from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
+import Lenis from "lenis";
+import {
+  ArrowUpRight,
+  ArrowDown,
+  ArrowLeft,
+  ArrowRight,
+  Plus,
+  Menu,
+  Check,
+  X,
+} from "lucide-react";
+import {
+  Dialog,
+  DialogContent,
+  DialogTitle,
+  DialogDescription,
+  DialogTrigger,
+  DialogClose,
+} from "@/components/ui/dialog";
+import {
+  Accordion,
+  AccordionItem,
+  AccordionTrigger,
+  AccordionContent,
+} from "@/components/ui/accordion";
+import HeroCanvas from "./hero-canvas";
+import { projects, services, process, email } from "./content";
+gsap.registerPlugin(ScrollTrigger);
+type Page =
+  | "home"
+  | "projects"
+  | "about"
+  | "services"
+  | "contact"
+  | "project"
+  | "privacy";
+const image = (name: string) => "/images/" + name.replace(/\.jpg$/i, ".webp");
+const Arrow = () => <ArrowUpRight size={20} strokeWidth={1.3} />;
+function TextLink({
+  href,
+  children,
+}: {
+  href: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <Link className="text-link" href={href}>
+      {children}
+      <Arrow />
+    </Link>
+  );
+}
+
+export default function Site({ page, slug }: { page: Page; slug?: string }) {
+  const root = useRef<HTMLDivElement>(null),
+    cursor = useRef<HTMLDivElement>(null);
+  const [motion, setMotion] = useState(false),
+    [menu, setMenu] = useState(false),
+    [scrolled, setScrolled] = useState(false);
+  const pathname = usePathname();
+  const project = projects.find((p) => p.slug === slug);
+  const photoHero = page === "home" || page === "project";
+  useEffect(() => {
+    const media = matchMedia("(prefers-reduced-motion: reduce)");
+    const update = () =>
+      setMotion(
+        localStorage.getItem("cdrc-motion") === "on" ||
+          (!media.matches && localStorage.getItem("cdrc-motion") !== "off"),
+      );
+    update();
+    media.addEventListener("change", update);
+    return () => media.removeEventListener("change", update);
+  }, []);
+  useEffect(() => {
+    const scroll = () => setScrolled(window.scrollY > 70);
+    window.addEventListener("scroll", scroll, { passive: true });
+    scroll();
+    return () => window.removeEventListener("scroll", scroll);
+  }, []);
+  useEffect(() => {
+    setMenu(false);
+  }, [pathname]);
+  useEffect(() => {
+    document.documentElement.classList.toggle("reduce-motion", !motion);
+    document.documentElement.classList.toggle("motion-enabled", motion);
+    return () => document.documentElement.classList.remove("reduce-motion");
+  }, [motion]);
+  useEffect(() => {
+    if (!motion || menu) return;
+    const lenis = new Lenis({
+      duration: 1.05,
+      smoothWheel: true,
+      anchors: true,
+    });
+    lenis.on("scroll", ScrollTrigger.update);
+    const tick = (time: number) => lenis.raf(time * 1000);
+    gsap.ticker.add(tick);
+    const responsive = gsap.matchMedia();
+    const ctx = gsap.context(() => {
+      if (root.current?.querySelector(".hero"))
+        gsap.fromTo(
+          ".hero-title .line > span",
+          { yPercent: 110 },
+          { yPercent: 0, duration: 1.25, stagger: 0.12, ease: "power3.out" },
+        );
+      if (root.current?.querySelector(".hero"))
+        gsap.fromTo(
+          ".hero-topline,.hero-bottom",
+          { opacity: 0 },
+          { opacity: 1, duration: 1, delay: 0.4 },
+        );
+      gsap.utils
+        .toArray<HTMLElement>("[data-reveal]")
+        .forEach((el) =>
+          gsap.fromTo(
+            el,
+            { y: 40, opacity: 0 },
+            {
+              y: 0,
+              opacity: 1,
+              duration: 0.95,
+              ease: "power3.out",
+              scrollTrigger: { trigger: el, start: "top 92%", once: true },
+            },
+          ),
+        );
+      gsap.utils
+        .toArray<HTMLElement>("[data-parallax]")
+        .forEach((el) =>
+          gsap.fromTo(
+            el,
+            { yPercent: -6 },
+            {
+              yPercent: 6,
+              ease: "none",
+              scrollTrigger: {
+                trigger: el.parentElement,
+                start: "top bottom",
+                end: "bottom top",
+                scrub: true,
+              },
+            },
+          ),
+        );
+      if (root.current?.querySelector(".hero"))
+        gsap.to(".hero-visual", {
+          yPercent: 17,
+          scale: 1.04,
+          ease: "none",
+          scrollTrigger: {
+            trigger: ".hero",
+            start: "top top",
+            end: "bottom top",
+            scrub: true,
+          },
+        });
+      gsap.utils
+        .toArray<HTMLElement>(".manifesto-word")
+        .forEach((word, i) =>
+          gsap.fromTo(
+            word,
+            { opacity: 0.22 },
+            {
+              opacity: 1,
+              scrollTrigger: {
+                trigger: ".manifesto",
+                start: `top ${75 - i * 1.25}%`,
+                end: `top ${55 - i * 1.25}%`,
+                scrub: true,
+              },
+            },
+          ),
+        );
+      const rail = root.current?.querySelector<HTMLElement>(".project-rail");
+      if (rail)
+        responsive.add("(min-width: 1001px)", () => {
+          gsap.to(rail, {
+            x: () => -(rail.scrollWidth - window.innerWidth + 70),
+            ease: "none",
+            scrollTrigger: {
+              trigger: ".selected-work",
+              pin: true,
+              start: "top top",
+              end: () => "+=" + (rail.scrollWidth - window.innerWidth),
+              scrub: 0.7,
+              invalidateOnRefresh: true,
+            },
+          });
+        });
+      gsap.to(".reading-progress", {
+        scaleX: 1,
+        ease: "none",
+        scrollTrigger: {
+          trigger: root.current,
+          start: "top top",
+          end: "bottom bottom",
+          scrub: true,
+        },
+      });
+    }, root);
+    const refresh = () => ScrollTrigger.refresh();
+    window.addEventListener("load", refresh);
+    document.fonts.ready.then(refresh);
+    const resize = new ResizeObserver(() => ScrollTrigger.refresh());
+    if (root.current) resize.observe(root.current);
+    return () => {
+      resize.disconnect();
+      window.removeEventListener("load", refresh);
+      responsive.revert();
+      ctx.revert();
+      gsap.ticker.remove(tick);
+      lenis.destroy();
+    };
+  }, [motion, menu, page]);
+  useEffect(() => {
+    if (!motion || !matchMedia("(pointer:fine)").matches || !cursor.current)
+      return;
+    const el = cursor.current,
+      x = gsap.quickTo(el, "x", { duration: 0.35, ease: "power3" }),
+      y = gsap.quickTo(el, "y", { duration: 0.35, ease: "power3" });
+    const move = (e: PointerEvent) => {
+      x(e.clientX);
+      y(e.clientY);
+      const link = (e.target as HTMLElement).closest("[data-cursor]");
+      el.classList.toggle("visible", !!link);
+      el.textContent = link?.getAttribute("data-cursor") ?? "";
+    };
+    window.addEventListener("pointermove", move, { passive: true });
+    return () => window.removeEventListener("pointermove", move);
+  }, [motion]);
+  return (
+    <div ref={root} className={`site ${motion ? "motion-on" : "motion-off"}`}>
+      <a className="skip-link" href="#main">
+        Skip to content
+      </a>
+      <div className="reading-progress" />
+      <div className="custom-cursor" ref={cursor} aria-hidden="true" />
+      <header
+        className={`site-header ${scrolled ? "is-scrolled" : ""} ${photoHero && !scrolled ? "over-photo" : "solid-header"}`}
+      >
+        <Link href="/" className="brand" aria-label="CDRC home">
+          <img
+            src={image("logo.png")}
+            alt="Canadian Design Resource Center"
+            width="400"
+            height="188"
+          />
+        </Link>
+        <nav aria-label="Main navigation">
+          {[
+            ["/projects", "Projects"],
+            ["/about", "The studio"],
+            ["/services", "Expertise"],
+          ].map(([href, label]) => (
+            <Link
+              aria-current={pathname === href ? "page" : undefined}
+              href={href}
+              key={href}
+            >
+              {label}
+            </Link>
+          ))}
+        </nav>
+        <div className="nav-actions">
+          <Link href="/contact" className="enquire">
+            Start a conversation <Arrow />
+          </Link>
+          <Dialog open={menu} onOpenChange={setMenu}>
+            <DialogTrigger asChild>
+              <button className="menu-toggle" aria-label="Open menu">
+                <Menu size={23} />
+              </button>
+            </DialogTrigger>
+            <DialogContent className="menu-dialog" showCloseButton={false}>
+              <DialogTitle className="sr-only">Navigation</DialogTitle>
+              <DialogDescription className="sr-only">
+                Explore CDRC’s projects, studio and expertise.
+              </DialogDescription>
+              <div className="menu-top">
+                <span>CDRC / CANADIAN DESIGN RESOURCE CENTER</span>
+                <DialogClose className="round-button" aria-label="Close menu">
+                  <X />
+                </DialogClose>
+              </div>
+              <nav aria-label="Expanded navigation">
+                {[
+                  ["/", "Home"],
+                  ["/projects", "Projects"],
+                  ["/about", "The studio"],
+                  ["/services", "Expertise"],
+                  ["/contact", "Let’s talk"],
+                ].map(([href, label], i) => (
+                  <Link href={href} onClick={() => setMenu(false)} key={href}>
+                    <span>0{i + 1}</span>
+                    {label}
+                    <Arrow />
+                  </Link>
+                ))}
+              </nav>
+              <a className="menu-email" href={`mailto:${email}`}>
+                {email}
+              </a>
+              <p>VANCOUVER · DUBAI · LONDON</p>
+            </DialogContent>
+          </Dialog>
+        </div>
+      </header>
+      <main id="main">
+        {page === "home" && (
+          <>
+            <Hero motion={motion} />
+            <Intro />
+            <SelectedWork />
+            <Manifesto />
+            <Expertise />
+            <Process />
+            <ContactBand />
+          </>
+        )}
+        {page === "projects" && (
+          <>
+            <PageHeading
+              tag="OUR PORTFOLIO"
+              first="Spaces with"
+              second="a point of view."
+              description="Residential interiors and commercial architecture. Explore our project collections from London, Dubai and beyond."
+            />
+            <ProjectIndex />
+            <ContactBand />
+          </>
+        )}
+        {page === "about" && (
+          <>
+            <PageHeading
+              tag="THE STUDIO / CDRC"
+              first="Your thought."
+              second="Our creation."
+              description="A shared belief in the power of considered design. Canadian Design Resource Center brings together architects, interior designers and skilled collaborators."
+            />
+            <div className="wide-image">
+              <img
+                data-parallax
+                src={image("slide-about-1.jpg")}
+                alt="An architect developing drawings at a drafting table"
+              />
+            </div>
+            <Intro about />
+            <Manifesto />
+            <section className="values section-pad">
+              <span className="eyebrow">WHAT GUIDES US</span>
+              <div>
+                {[
+                  [
+                    "Experience",
+                    "Knowledge shared across architects, designers, contractors, craftspeople and manufacturers.",
+                  ],
+                  [
+                    "Individuality",
+                    "A culture-driven approach that puts your requirements at the centre of every design.",
+                  ],
+                  [
+                    "Lasting care",
+                    "Attention to quality during implementation and a commitment to service after handover.",
+                  ],
+                ].map(([title, text], i) => (
+                  <article data-reveal key={title}>
+                    <span>0{i + 1}</span>
+                    <h3>{title}</h3>
+                    <p>{text}</p>
+                  </article>
+                ))}
+              </div>
+            </section>
+            <Process />
+            <ContactBand />
+          </>
+        )}
+        {page === "services" && (
+          <>
+            <PageHeading
+              tag="OUR EXPERTISE"
+              first="From first idea"
+              second="to final detail."
+              description="Architecture, interiors and integrated delivery. A connected set of services, shaped around your project."
+            />
+            <Expertise full />
+            <Process />
+            <ContactBand />
+          </>
+        )}
+        {page === "contact" && (
+          <>
+            <PageHeading
+              tag="LET’S START A CONVERSATION"
+              first="Every space starts"
+              second="with an idea."
+              description="Tell us what you have in mind. A new home, a business space or a single room — we’d like to hear your vision."
+            />
+            <ContactForm />
+            <Locations />
+          </>
+        )}
+        {page === "project" && project && (
+          <ProjectDetail project={project} motion={motion} />
+        )}
+        {page === "privacy" && (
+          <>
+            <PageHeading
+              tag="YOUR INFORMATION"
+              first="A considered approach"
+              second="to privacy."
+            />
+            <section className="privacy section-pad">
+              <h2>Project enquiries</h2>
+              <p>
+                When you send an enquiry, we collect the name, email address,
+                optional phone number, project interest and message you provide.
+                Canadian Design Resource Center uses this information to review
+                and respond to your request.
+              </p>
+              <h2>Storage and access</h2>
+              <p>
+                Enquiries are stored in the website’s hosted database and are
+                available to the website owner. Please avoid including sensitive
+                personal information in your message.
+              </p>
+              <h2>Your choices</h2>
+              <p>
+                You can contact <a href={`mailto:${email}`}>{email}</a> to
+                request access to, correction of, or deletion of your enquiry.
+                Your motion preference is saved only in your browser. This
+                website does not include advertising trackers.
+              </p>
+            </section>
+          </>
+        )}
+      </main>
+      <footer className="footer">
+        <div className="footer-top">
+          <Link href="/" className="footer-brand">
+            <img src={image("logo.png")} alt="CDRC" width="400" height="188" />
+          </Link>
+          <p>
+            Architecture. Interiors.
+            <br />A lasting point of view.
+          </p>
+          <nav aria-label="Footer navigation">
+            <Link href="/projects">Projects</Link>
+            <Link href="/about">The studio</Link>
+            <Link href="/services">Expertise</Link>
+            <Link href="/contact">Contact</Link>
+          </nav>
+          <div>
+            <span className="eyebrow">STAY IN TOUCH</span>
+            <a href={`mailto:${email}`}>
+              Email the studio <Arrow />
+            </a>
+            <a
+              href="https://www.instagram.com/CanadianDesignResourceCenter/"
+              target="_blank"
+              rel="noreferrer"
+            >
+              Instagram <Arrow />
+            </a>
+            <a href="tel:+16045514254">+1 604 551 4254</a>
+          </div>
+        </div>
+        <div className="footer-wordmark" aria-hidden="true">
+          Considered.
+        </div>
+        <div className="footer-bottom">
+          <span>
+            © {new Date().getFullYear()} Canadian Design Resource Center
+          </span>
+          <Link href="/privacy">Privacy</Link>
+          <button
+            onClick={() => {
+              setMotion(!motion);
+              localStorage.setItem("cdrc-motion", motion ? "off" : "on");
+            }}
+            aria-pressed={motion}
+          >
+            Motion {motion ? "on" : "off"}
+          </button>
+          <a href="#main">Back to top ↑</a>
+        </div>
+      </footer>
+    </div>
+  );
+}
+
+function Hero({ motion }: { motion: boolean }) {
+  const [slide, setSlide] = useState(0);
+  const slides = [projects[0], projects[1], projects[2]],
+    current = slides[slide];
+  return (
+    <section className="hero">
+      <div className="hero-visual">
+        <img
+          className="hero-image"
+          src={image(current.image)}
+          alt={`${current.title}, ${current.place}`}
+          fetchPriority="high"
+        />
+        <HeroCanvas src={image(current.image)} enabled={motion} />
+      </div>
+      <div className="hero-shade" />
+      <div className="hero-topline">
+        <span>ARCHITECTURE & INTERIOR DESIGN</span>
+        <span>VANCOUVER · DUBAI · LONDON</span>
+      </div>
+      <div className="hero-title">
+        <p>Considered spaces. Lasting impressions.</p>
+        <h1>
+          <span className="line">
+            <span>Designed for</span>
+          </span>
+          <span className="line">
+            <span>
+              <em>the way you live.</em>
+            </span>
+          </span>
+        </h1>
+      </div>
+      <Link
+        className="hero-orbit"
+        href={`/projects/${current.slug}`}
+        aria-label={`Explore ${current.label}`}
+        data-cursor="Explore"
+      >
+        <Arrow />
+        <span>
+          EXPLORE
+          <br />
+          THE PROJECT
+        </span>
+      </Link>
+      <div className="hero-bottom">
+        <a href="#intro">
+          Scroll to explore <ArrowDown size={16} />
+        </a>
+        <span className="hero-location">
+          0{slide + 1} / {current.place.toUpperCase()}
+        </span>
+        <div className="slide-controls" aria-label="Featured projects">
+          {slides.map((p, i) => (
+            <button
+              aria-label={`Show ${p.label}`}
+              aria-pressed={slide === i}
+              key={p.slug}
+              onClick={() => setSlide(i)}
+            >
+              0{i + 1}
+              <span />
+            </button>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+function Intro({ about = false }: { about?: boolean }) {
+  return (
+    <section id="intro" className="intro">
+      <span className="eyebrow" data-reveal>
+        01 / THE STUDIO
+      </span>
+      <h2 data-reveal>
+        Your vision.
+        <br />
+        <em>Our perspective.</em>
+      </h2>
+      <div className="intro-copy" data-reveal>
+        <p>
+          Canadian Design Resource Center brings architecture, interiors and
+          craftsmanship together. From a single room to a complete project, we
+          listen carefully and turn your ideas into spaces that feel distinctly
+          yours.
+        </p>
+        {about && (
+          <p>
+            Our teams collaborate across North America, Europe and the Middle
+            East. We combine human needs, environmental stewardship, science and
+            art, sharing knowledge across disciplines to meet the challenges of
+            the built environment.
+          </p>
+        )}
+        <TextLink href={about ? "/contact" : "/about"}>
+          {about ? "Meet your next design partner" : "Discover our studio"}
+        </TextLink>
+      </div>
+      <div className="intro-foot">
+        <span>
+          ROOTED IN CANADA.
+          <br />
+          CONNECTED ACROSS CONTINENTS.
+        </span>
+        <div>
+          <b>15</b>
+          <span>
+            Years of experience
+            <br />
+            in design & construction
+          </span>
+        </div>
+      </div>
+    </section>
+  );
+}
+function SelectedWork() {
+  return (
+    <section className="selected-work">
+      <div className="section-head">
+        <span className="eyebrow">02 / SELECTED WORK</span>
+        <h2>
+          Places. <em>With presence.</em>
+        </h2>
+        <TextLink href="/projects">All projects</TextLink>
+      </div>
+      <div className="project-rail">
+        {projects.slice(0, 3).map((p, i) => (
+          <Link
+            className="project-card"
+            data-cursor="Explore"
+            href={`/projects/${p.slug}`}
+            key={p.slug}
+          >
+            <div className="project-image">
+              <img
+                src={image(p.image)}
+                alt={`${p.title} in ${p.place}`}
+                loading="lazy"
+              />
+              <span className="card-index">0{i + 1}</span>
+              <span className="card-arrow">
+                <Arrow />
+              </span>
+            </div>
+            <div className="project-caption">
+              <h3>{p.title}</h3>
+              <span>{p.place}</span>
+            </div>
+          </Link>
+        ))}
+      </div>
+      <div className="rail-hint">
+        <span>RESIDENTIAL / COMMERCIAL / ARCHITECTURE</span>
+        <span>
+          SCROLL TO DISCOVER <ArrowRight size={16} />
+        </span>
+      </div>
+    </section>
+  );
+}
+function Manifesto() {
+  return (
+    <section className="manifesto">
+      <span className="eyebrow">THE ART OF BELONGING</span>
+      <h2>
+        {"We shape spaces around people. Their stories. Their rituals."
+          .split(" ")
+          .map((word, i) => (
+            <span className="manifesto-word" key={i}>
+              {word}{" "}
+            </span>
+          ))}
+        <em>
+          {" Their way of living.".split(" ").map((word, i) => (
+            <span className="manifesto-word" key={i}>
+              {word}{" "}
+            </span>
+          ))}
+        </em>
+      </h2>
+      <div className="manifesto-bottom">
+        <p>
+          Practicality and aesthetics, in equal measure.
+          <br />
+          Design that begins with you.
+        </p>
+        <span>CDRC / OUR PHILOSOPHY</span>
+      </div>
+    </section>
+  );
+}
+function Expertise({ full = false }: { full?: boolean }) {
+  const [active, setActive] = useState("Architecture");
+  return (
+    <section
+      className={`expertise section-pad ${full ? "full-expertise" : ""}`}
+    >
+      <div className="section-head">
+        <span className="eyebrow">03 / OUR EXPERTISE</span>
+        <h2>
+          One vision.
+          <br />
+          <em>Every detail.</em>
+        </h2>
+      </div>
+      <div className="expertise-grid">
+        <div className="expertise-photo">
+          <img
+            key={active}
+            src={image(
+              (services.find((s) => s.title === active) ?? services[0]).image,
+            )}
+            alt={`${active} from the CDRC portfolio`}
+            loading="lazy"
+          />
+          <span>MATERIAL. LIGHT. PROPORTION.</span>
+        </div>
+        <Accordion
+          type="single"
+          defaultValue="Architecture"
+          onValueChange={(value) => value && setActive(value)}
+          collapsible
+        >
+          {services.map((s, i) => (
+            <AccordionItem
+              className="service-row"
+              key={s.title}
+              value={s.title}
+            >
+              <AccordionTrigger>
+                <span className="service-number">0{i + 1}</span>
+                <span>{s.title}</span>
+              </AccordionTrigger>
+              <AccordionContent>
+                <p>{s.text}</p>
+                <p className="service-details">{s.details}</p>
+                <TextLink href="/contact">Discuss your project</TextLink>
+              </AccordionContent>
+            </AccordionItem>
+          ))}
+        </Accordion>
+      </div>
+      {!full && (
+        <div className="expertise-more">
+          <TextLink href="/services">Explore our expertise</TextLink>
+        </div>
+      )}
+    </section>
+  );
+}
+function Process() {
+  return (
+    <section className="process section-pad">
+      <div className="section-head">
+        <span className="eyebrow">04 / THE PROCESS</span>
+        <h2>
+          Thoughtfully imagined.
+          <br />
+          <em>Carefully brought to life.</em>
+        </h2>
+      </div>
+      <div className="process-grid">
+        {process.map((p) => (
+          <article data-reveal key={p.number}>
+            <span className="process-number">{p.number}</span>
+            <h3>{p.title}</h3>
+            <p>{p.text}</p>
+          </article>
+        ))}
+      </div>
+      <div className="process-image">
+        <img
+          data-parallax
+          src={image("slide-about-1.jpg")}
+          loading="lazy"
+          alt="Architectural plans being carefully developed"
+        />
+      </div>
+    </section>
+  );
+}
+function ContactBand() {
+  return (
+    <section className="contact-band">
+      <span className="eyebrow" data-reveal>
+        YOUR NEXT CHAPTER
+      </span>
+      <Link
+        href="/contact"
+        data-cursor="Let’s talk"
+        className="contact-title"
+        data-reveal
+      >
+        Let’s create
+        <br />
+        <em>something lasting.</em>
+        <span className="contact-circle">
+          <Arrow />
+        </span>
+      </Link>
+      <div className="contact-band-bottom">
+        <p>A home. A workspace. A new perspective.</p>
+        <a href={`mailto:${email}`}>{email}</a>
+      </div>
+    </section>
+  );
+}
+function PageHeading({
+  tag,
+  first,
+  second,
+  description,
+}: {
+  tag: string;
+  first: string;
+  second: string;
+  description?: string;
+}) {
+  return (
+    <section className="page-heading">
+      <span className="eyebrow">{tag}</span>
+      <h1 data-reveal>
+        {first}
+        <br />
+        <em>{second}</em>
+      </h1>
+      {description && <p data-reveal>{description}</p>}
+    </section>
+  );
+}
+function ProjectIndex() {
+  const [filter, setFilter] = useState("All");
+  return (
+    <section className="project-index section-pad">
+      <div className="project-filters" aria-label="Filter projects">
+        {["All", "Residential", "Commercial"].map((f) => (
+          <button
+            key={f}
+            onClick={() => setFilter(f)}
+            aria-pressed={filter === f}
+          >
+            {f}
+            <sup>{f === "All" ? "04" : f === "Residential" ? "03" : "01"}</sup>
+          </button>
+        ))}
+      </div>
+      <div className="project-grid">
+        {projects
+          .filter((p) => filter === "All" || p.category === filter)
+          .map((p, i) => (
+            <Link
+              href={`/projects/${p.slug}`}
+              className="project-card"
+              data-cursor="Explore"
+              key={p.slug}
+            >
+              <div className="project-image">
+                <img
+                  src={image(p.image)}
+                  alt={`${p.title}, ${p.place}`}
+                  loading="lazy"
+                />
+                <span className="card-arrow">
+                  <Arrow />
+                </span>
+              </div>
+              <div className="project-caption">
+                <h2>{p.title}</h2>
+                <span>{p.place}</span>
+              </div>
+              <p className="project-category">
+                {p.category} / 0{i + 1}
+              </p>
+            </Link>
+          ))}
+      </div>
+    </section>
+  );
+}
+function ProjectDetail({
+  project,
+  motion,
+}: {
+  project: (typeof projects)[number];
+  motion: boolean;
+}) {
+  const [selected, setSelected] = useState<number | null>(null);
+  const galleryTrigger = useRef<HTMLButtonElement | null>(null);
+  const count = project.gallery.length;
+  const next =
+    projects[
+      (projects.findIndex((p) => p.slug === project.slug) + 1) % projects.length
+    ];
+  return (
+    <>
+      <section className="hero detail-hero">
+        <div className="hero-visual">
+          <img
+            className="hero-image"
+            src={image(project.image)}
+            alt={`${project.title}, ${project.place}`}
+            fetchPriority="high"
+          />
+          <HeroCanvas enabled={motion} src={image(project.image)} />
+        </div>
+        <div className="hero-shade" />
+        <div className="hero-title">
+          <p>
+            {project.place} / {project.category}
+          </p>
+          <h1>
+            <span className="line">
+              <span>{project.title}</span>
+            </span>
+            <span className="line">
+              <span>
+                <em>{project.place.split(",")[0]}</em>
+              </span>
+            </span>
+          </h1>
+        </div>
+        <div className="hero-bottom">
+          <Link href="/projects">
+            <ArrowLeft size={16} /> All projects
+          </Link>
+          <a href="#project-gallery">
+            Explore the collection <ArrowDown size={16} />
+          </a>
+        </div>
+      </section>
+      <section className="project-intro section-pad">
+        <span className="eyebrow">A CDRC PROJECT</span>
+        <h2 data-reveal>
+          A closer look.
+          <br />
+          <em>A different perspective.</em>
+        </h2>
+        <p>{project.description}</p>
+      </section>
+      <section id="project-gallery" className="detail-gallery section-pad">
+        {project.gallery.map((photo, i) => (
+          <button
+            className="gallery-image"
+            data-cursor="View"
+            key={photo}
+            onClick={(e) => {
+              galleryTrigger.current = e.currentTarget;
+              setSelected(i);
+            }}
+            aria-label={`Enlarge project photograph ${i + 1}`}
+          >
+            <img
+              loading="lazy"
+              src={image(photo)}
+              alt={`${project.label} — view ${i + 1}`}
+            />
+            <span>
+              {String(i + 1).padStart(2, "0")}
+              <Plus size={19} />
+            </span>
+          </button>
+        ))}
+      </section>
+      <Dialog
+        open={selected !== null}
+        onOpenChange={(open) => !open && setSelected(null)}
+      >
+        <DialogContent
+          className="lightbox"
+          onCloseAutoFocus={(e) => {
+            e.preventDefault();
+            galleryTrigger.current?.focus();
+          }}
+          onKeyDown={(e) => {
+            if (e.key === "ArrowRight")
+              setSelected((n) => (n === null ? 0 : (n + 1) % count));
+            if (e.key === "ArrowLeft")
+              setSelected((n) => (n === null ? 0 : (n + count - 1) % count));
+          }}
+        >
+          <DialogTitle className="sr-only">{project.title} gallery</DialogTitle>
+          <DialogDescription className="sr-only">
+            Project photographs. Use the previous and next buttons, or the left
+            and right arrow keys.
+          </DialogDescription>
+          {selected !== null && (
+            <>
+              <img
+                src={image(project.gallery[selected])}
+                alt={`${project.label}, photograph ${selected + 1}`}
+              />
+              <div className="lightbox-controls">
+                <button
+                  className="round-button"
+                  aria-label="Previous photograph"
+                  onClick={() => setSelected((selected + count - 1) % count)}
+                >
+                  <ArrowLeft />
+                </button>
+                <span>
+                  {selected + 1} / {count}
+                </span>
+                <button
+                  className="round-button"
+                  aria-label="Next photograph"
+                  onClick={() => setSelected((selected + 1) % count)}
+                >
+                  <ArrowRight />
+                </button>
+              </div>
+            </>
+          )}
+        </DialogContent>
+      </Dialog>
+      <section className="next-project">
+        <span className="eyebrow">NEXT PROJECT</span>
+        <Link href={`/projects/${next.slug}`} data-cursor="Explore">
+          <h2>
+            {next.title}
+            <br />
+            <em>{next.place}</em>
+          </h2>
+          <Arrow />
+        </Link>
+      </section>
+      <ContactBand />
+    </>
+  );
+}
+function ContactForm() {
+  const [status, setStatus] = useState<
+    "idle" | "sending" | "success" | "error"
+  >("idle");
+  const [error, setError] = useState("");
+  const requestId = useRef(""),
+    lastPayload = useRef("");
+  return (
+    <section className="contact-layout section-pad">
+      <aside>
+        <span className="eyebrow">TELL US YOUR VISION</span>
+        <h2>
+          A conversation.
+          <br />
+          <em>A beginning.</em>
+        </h2>
+        <p>
+          Share a little about your project, its location and what you hope to
+          achieve.
+        </p>
+        <a className="contact-email" href={`mailto:${email}`}>
+          {email}
+          <Arrow />
+        </a>
+      </aside>
+      <form
+        onSubmit={async (e) => {
+          e.preventDefault();
+          if (status === "sending") return;
+          setStatus("sending");
+          const form = e.currentTarget;
+          const data = Object.fromEntries(new FormData(form));
+          const payload = JSON.stringify(data);
+          if (!requestId.current || lastPayload.current !== payload) {
+            requestId.current = crypto.randomUUID();
+            lastPayload.current = payload;
+          }
+          try {
+            const response = await fetch("/api/contact", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ ...data, id: requestId.current }),
+            });
+            const result = (await response.json()) as { error?: string };
+            if (!response.ok) throw Error(result.error || "Please try again.");
+            setStatus("success");
+            requestId.current = "";
+            form.reset();
+          } catch (e) {
+            setStatus("error");
+            setError(e instanceof Error ? e.message : "Please try again.");
+          }
+        }}
+      >
+        <div className="form-grid">
+          <label>
+            Your name *
+            <input
+              name="name"
+              autoComplete="name"
+              required
+              minLength={2}
+              maxLength={100}
+              placeholder="Full name"
+            />
+          </label>
+          <label>
+            Email address *
+            <input
+              name="email"
+              type="email"
+              autoComplete="email"
+              required
+              maxLength={254}
+              placeholder="you@example.com"
+            />
+          </label>
+          <label>
+            Phone <span>(optional)</span>
+            <input
+              name="phone"
+              type="tel"
+              autoComplete="tel"
+              maxLength={35}
+              placeholder="Include country code"
+            />
+          </label>
+          <label>
+            Project interest
+            <select name="service" defaultValue="Interior design">
+              {services.map((s) => (
+                <option key={s.title}>{s.title}</option>
+              ))}
+              <option>Something else</option>
+            </select>
+          </label>
+          <label className="full-width">
+            Your project *
+            <textarea
+              name="message"
+              required
+              minLength={10}
+              maxLength={5000}
+              rows={4}
+              placeholder="Location, scope, ideas — tell us what you have in mind."
+            />
+          </label>
+          <label className="honey" aria-hidden="true">
+            Website
+            <input name="website" tabIndex={-1} autoComplete="off" />
+          </label>
+        </div>
+        <p className="form-note">
+          By sending, you agree that CDRC may use these details to respond to
+          your enquiry.{" "}
+          <Link href="/privacy">Read our privacy information.</Link>
+        </p>
+        <button className="submit-button" disabled={status === "sending"}>
+          {status === "sending" ? "Sending…" : "Send your enquiry"}
+          <Arrow />
+        </button>
+        <div aria-live="polite" className={`form-status ${status}`}>
+          {status === "success" && (
+            <>
+              <Check size={22} />
+              <p>
+                Your enquiry has been saved. Thank you for sharing your project
+                with us.
+              </p>
+            </>
+          )}
+          {status === "error" && (
+            <p>
+              {error} Your details are still here. You can also{" "}
+              <a href={`mailto:${email}`}>email the studio</a>.
+            </p>
+          )}
+        </div>
+      </form>
+    </section>
+  );
+}
+function Locations() {
+  return (
+    <section className="locations section-pad">
+      <span className="eyebrow">THREE CITIES. ONE SHARED VISION.</span>
+      <div>
+        {[
+          ["Vancouver", "Canada", "+1 604 551 4254", "+16045514254"],
+          [
+            "Dubai",
+            "United Arab Emirates",
+            "+971 50 624 4923",
+            "+971506244923",
+          ],
+          ["London", "United Kingdom", "+44 775 813 2338", "+447758132338"],
+        ].map(([city, country, phone, href], i) => (
+          <article key={city} data-reveal>
+            <span>
+              0{i + 1} / {country}
+            </span>
+            <h2>{city}</h2>
+            <a href={`tel:${href}`}>
+              {phone}
+              <Arrow />
+            </a>
+          </article>
+        ))}
+      </div>
+    </section>
+  );
+}
