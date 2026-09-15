@@ -31,14 +31,9 @@ import {
   DialogTrigger,
   DialogClose,
 } from "@/components/ui/dialog";
-import {
-  Accordion,
-  AccordionItem,
-  AccordionTrigger,
-  AccordionContent,
-} from "@/components/ui/accordion";
+import { Expertise, Process } from "./design-sections";
 import HeroCanvas from "./hero-canvas";
-import { projects, services, process, email } from "./content";
+import { projects, services, email } from "./content";
 gsap.registerPlugin(ScrollTrigger);
 type Page =
   | "home"
@@ -124,6 +119,7 @@ function TextLink({
 export default function Site({ page, slug }: { page: Page; slug?: string }) {
   const root = useRef<HTMLDivElement>(null),
     cursor = useRef<HTMLDivElement>(null);
+  const initialAnchorHandled = useRef(false);
   const [motion, setMotion] = useState(false),
     [menu, setMenu] = useState(false),
     [scrolled, setScrolled] = useState(false),
@@ -338,9 +334,25 @@ export default function Site({ page, slug }: { page: Page; slug?: string }) {
     const refresh = () => ScrollTrigger.refresh();
     window.addEventListener("load", refresh);
     document.fonts.ready.then(refresh);
+    const anchorFrame = requestAnimationFrame(() => {
+      ScrollTrigger.refresh();
+      if (initialAnchorHandled.current) return;
+      initialAnchorHandled.current = true;
+      const target =
+        location.hash &&
+        document.getElementById(decodeURIComponent(location.hash.slice(1)));
+      if (target) {
+        lenis.resize();
+        lenis.scrollTo(
+          window.scrollY + target.getBoundingClientRect().top - 120,
+          { immediate: true },
+        );
+      }
+    });
     const resize = new ResizeObserver(() => ScrollTrigger.refresh());
     if (root.current) resize.observe(root.current);
     return () => {
+      cancelAnimationFrame(anchorFrame);
       resize.disconnect();
       window.removeEventListener("load", refresh);
       responsive.revert();
@@ -492,8 +504,8 @@ export default function Site({ page, slug }: { page: Page; slug?: string }) {
             <Intro />
             <SelectedWork />
             <Manifesto />
-            <Expertise />
-            <Process />
+            <Expertise motion={motion} />
+            <Process motion={motion} />
             <ContactBand />
           </>
         )}
@@ -551,7 +563,7 @@ export default function Site({ page, slug }: { page: Page; slug?: string }) {
                 ))}
               </div>
             </section>
-            <Process />
+            <Process motion={motion} />
             <ContactBand />
           </>
         )}
@@ -563,8 +575,8 @@ export default function Site({ page, slug }: { page: Page; slug?: string }) {
               second="to final detail."
               description="Architecture, interiors and integrated delivery. A connected set of services, shaped around your project."
             />
-            <Expertise full />
-            <Process />
+            <Expertise full motion={motion} />
+            <Process motion={motion} />
             <ContactBand />
           </>
         )}
@@ -863,102 +875,6 @@ function Manifesto() {
           Design that begins with you.
         </p>
         <span>CDRC / OUR PHILOSOPHY</span>
-      </div>
-    </section>
-  );
-}
-function Expertise({ full = false }: { full?: boolean }) {
-  const [active, setActive] = useState("Architecture");
-  return (
-    <section
-      className={`expertise section-pad ${full ? "full-expertise" : ""}`}
-    >
-      <div className="section-head">
-        <span className="eyebrow">03 / OUR EXPERTISE</span>
-        <MotionHeading>
-          One vision.
-          <br />
-          <em>Every detail.</em>
-        </MotionHeading>
-      </div>
-      <div className="expertise-grid">
-        <div className="expertise-photo">
-          <img
-            key={active}
-            src={image(
-              (services.find((s) => s.title === active) ?? services[0]).image,
-            )}
-            alt={`${active} from the CDRC portfolio`}
-            loading="lazy"
-          />
-          <span>MATERIAL. LIGHT. PROPORTION.</span>
-        </div>
-        <Accordion
-          type="single"
-          defaultValue="Architecture"
-          onValueChange={(value) => value && setActive(value)}
-          collapsible
-        >
-          {services.map((s, i) => (
-            <AccordionItem
-              className="service-row"
-              key={s.title}
-              value={s.title}
-            >
-              <AccordionTrigger>
-                <span className="service-number">0{i + 1}</span>
-                <span>{s.title}</span>
-              </AccordionTrigger>
-              <AccordionContent>
-                <p>{s.text}</p>
-                <p className="service-details">{s.details}</p>
-                <TextLink href="/contact">Discuss your project</TextLink>
-              </AccordionContent>
-            </AccordionItem>
-          ))}
-        </Accordion>
-      </div>
-      {!full && (
-        <div className="expertise-more">
-          <TextLink href="/services">Explore our expertise</TextLink>
-        </div>
-      )}
-    </section>
-  );
-}
-function Process() {
-  return (
-    <section className="process section-pad">
-      <div className="section-head">
-        <span className="eyebrow">04 / THE PROCESS</span>
-        <MotionHeading>
-          Thoughtfully imagined.
-          <br />
-          <em>Carefully brought to life.</em>
-        </MotionHeading>
-      </div>
-      <div className="process-grid">
-        {process.map((p) => (
-          <article data-reveal key={p.number}>
-            <span
-              className="process-number"
-              data-count={Number(p.number)}
-              data-pad="2"
-            >
-              {p.number}
-            </span>
-            <h3>{p.title}</h3>
-            <p>{p.text}</p>
-          </article>
-        ))}
-      </div>
-      <div className="process-image">
-        <img
-          data-parallax
-          src={image("slide-about-1.jpg")}
-          loading="lazy"
-          alt="Architectural plans being carefully developed"
-        />
       </div>
     </section>
   );

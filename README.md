@@ -19,3 +19,7 @@ Use npm ci, npm run dev and npm run build. The runtime is Vinext on Cloudflare W
 With the local server running, node tests/contact-smoke.mjs checks all routes and verifies validation, request limits, persistence and retry handling. It writes synthetic records only to localhost. Deployment applies schema migrations to the hosted database; it does not copy the local test records.
 
 Original photographs are delivered byte-for-byte as JPGs under public/images to avoid additional compression. No higher-resolution originals were found: project hero images are 1500×1000 and most gallery files are 700×400. Gallery enlargement is capped where possible. Truly sharper HD imagery requires the client's original photographs or renders; no AI-reconstructed project details are presented as real work. The website uses the exact original transparent PNG logo; experimental AI logo edits were rejected.
+
+## Service and process motion
+
+Expertise uses three architectural image panels with IntersectionObserver entrance reveals, independent GSAP image/title parallax, pointer lighting, and links to the corresponding service details. Process uses a natural-height scroll track with a CSS sticky stage and a four-chapter GSAP scrub timeline. Native smooth scrolling is disabled while Lenis is active. Chapter accessibility follows the rendered timeline, and motion-off/short landscape modes show all steps in normal document flow. Browser validation covers 1440px desktop, 390px mobile, and 600px-high compact layouts.
