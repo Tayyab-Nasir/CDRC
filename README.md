@@ -4,9 +4,9 @@ A Sites website for CDRC, using the existing business logo, contact details, ser
 
 ## Experience
 
-Home, studio, expertise, portfolio, four project galleries, contact and privacy pages. GSAP and Lenis provide scroll choreography; a lazy-loaded Three.js image shader responds to pointer movement. Keyboard-accessible gallery and navigation dialogs use the bundled Radix primitives. The system reduced-motion preference is respected, with an explicit persistent override in the footer.
+Home, studio, expertise, portfolio, four project galleries, contact and privacy pages. GSAP and Lenis provide masked word reveals, animated counters, scroll choreography and a persistent cursor follower. A lazy-loaded transparent Three.js contour shader responds to pointer movement without resampling the photographs. The original transparent PNG appears in the header, menu, footer, rotating watermark and finite branded introduction. Keyboard-accessible gallery and navigation dialogs use the bundled Radix primitives. System reduced-motion is respected, with persistent controls in the header and footer.
 
-Design direction: editorial architecture. Mineral paper, deep olive-charcoal, muted bronze, DM Sans and Italiana. The visual anchor is large photographic composition paired with contrasting sans and italic display typography. Reference inspiration: Kononenko Group, ERA Residence and Belgrade Arbor; no reference imagery or source code was copied.
+Design direction: editorial architecture. White, black and the original logo's muted light gold (#B1A08F), DM Sans and Italiana. Main copy is 18–19px, with larger headings and 14px regular labels. The visual anchor is large photographic composition paired with contrasting sans and italic display typography. Reference inspiration: Kononenko Group, ERA Residence and Belgrade Arbor; no reference imagery or source code was copied.
 
 ## Enquiries
 
@@ -18,4 +18,4 @@ Use npm ci, npm run dev and npm run build. The runtime is Vinext on Cloudflare W
 
 With the local server running, node tests/contact-smoke.mjs checks all routes and verifies validation, request limits, persistence and retry handling. It writes synthetic records only to localhost. Deployment applies schema migrations to the hosted database; it does not copy the local test records.
 
-Original images are kept in the task scratch directory. Optimized WebP assets are shipped under public/images. Generated images were not needed.
+Original photographs are delivered byte-for-byte as JPGs under public/images to avoid additional compression. No higher-resolution originals were found: project hero images are 1500×1000 and most gallery files are 700×400. Gallery enlargement is capped where possible. Truly sharper HD imagery requires the client's original photographs or renders; no AI-reconstructed project details are presented as real work. The website uses the exact original transparent PNG logo; experimental AI logo edits were rejected.

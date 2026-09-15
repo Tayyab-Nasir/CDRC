@@ -1,5 +1,13 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import {
+  Children,
+  cloneElement,
+  isValidElement,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { gsap } from "gsap";
@@ -40,7 +48,63 @@ type Page =
   | "contact"
   | "project"
   | "privacy";
-const image = (name: string) => "/images/" + name.replace(/\.jpg$/i, ".webp");
+const image = (name: string) => "/images/" + name;
+function BrandLogo({ className = "" }: { className?: string }) {
+  return (
+    <span className={`brand-art ${className}`}>
+      <img
+        src="/images/logo.png"
+        alt="Canadian Design Resource Center"
+        width="400"
+        height="188"
+      />
+      <img
+        className="brand-light-type"
+        src="/images/logo.png"
+        alt=""
+        aria-hidden="true"
+        width="400"
+        height="188"
+      />
+    </span>
+  );
+}
+function LogoMark({ className = "" }: { className?: string }) {
+  return (
+    <span className={`logo-mark ${className}`} aria-hidden="true">
+      <img src="/images/logo.png" alt="" width="400" height="188" />
+    </span>
+  );
+}
+function MotionHeading({
+  children,
+  ...props
+}: React.HTMLAttributes<HTMLHeadingElement>) {
+  const words = (nodes: ReactNode): ReactNode =>
+    Children.map(nodes, (child) => {
+      if (typeof child === "string")
+        return child.split(/(\s+)/).map((word, i) =>
+          /\S/.test(word) ? (
+            <span className="word-clip" key={i}>
+              <span className="word-inner">{word}</span>
+            </span>
+          ) : (
+            word
+          ),
+        );
+      if (
+        isValidElement<{ children?: ReactNode }>(child) &&
+        child.props.children
+      )
+        return cloneElement(child, {}, words(child.props.children));
+      return child;
+    });
+  return (
+    <h2 {...props} className={`motion-heading ${props.className ?? ""}`}>
+      {words(children)}
+    </h2>
+  );
+}
 const Arrow = () => <ArrowUpRight size={20} strokeWidth={1.3} />;
 function TextLink({
   href,
@@ -62,7 +126,9 @@ export default function Site({ page, slug }: { page: Page; slug?: string }) {
     cursor = useRef<HTMLDivElement>(null);
   const [motion, setMotion] = useState(false),
     [menu, setMenu] = useState(false),
-    [scrolled, setScrolled] = useState(false);
+    [scrolled, setScrolled] = useState(false),
+    [entered, setEntered] = useState(false),
+    [loading, setLoading] = useState(page === "home");
   const pathname = usePathname();
   const project = projects.find((p) => p.slug === slug);
   const photoHero = page === "home" || page === "project";
@@ -74,8 +140,24 @@ export default function Site({ page, slug }: { page: Page; slug?: string }) {
           (!media.matches && localStorage.getItem("cdrc-motion") !== "off"),
       );
     update();
+    const showLoader =
+      page === "home" &&
+      (localStorage.getItem("cdrc-motion") === "on" ||
+        (!media.matches && localStorage.getItem("cdrc-motion") !== "off"));
+    setLoading(showLoader);
+    // A finite branded introduction; never waits on network requests.
+    const entry = window.setTimeout(
+      () => {
+        setLoading(false);
+        setEntered(true);
+      },
+      showLoader ? 2100 : 0,
+    );
     media.addEventListener("change", update);
-    return () => media.removeEventListener("change", update);
+    return () => {
+      window.clearTimeout(entry);
+      media.removeEventListener("change", update);
+    };
   }, []);
   useEffect(() => {
     const scroll = () => setScrolled(window.scrollY > 70);
@@ -92,7 +174,7 @@ export default function Site({ page, slug }: { page: Page; slug?: string }) {
     return () => document.documentElement.classList.remove("reduce-motion");
   }, [motion]);
   useEffect(() => {
-    if (!motion || menu) return;
+    if (!motion || menu || !entered) return;
     const lenis = new Lenis({
       duration: 1.05,
       smoothWheel: true,
@@ -107,7 +189,7 @@ export default function Site({ page, slug }: { page: Page; slug?: string }) {
         gsap.fromTo(
           ".hero-title .line > span",
           { yPercent: 110 },
-          { yPercent: 0, duration: 1.25, stagger: 0.12, ease: "power3.out" },
+          { yPercent: 0, duration: 1.6, stagger: 0.18, ease: "power3.out" },
         );
       if (root.current?.querySelector(".hero"))
         gsap.fromTo(
@@ -115,39 +197,90 @@ export default function Site({ page, slug }: { page: Page; slug?: string }) {
           { opacity: 0 },
           { opacity: 1, duration: 1, delay: 0.4 },
         );
-      gsap.utils
-        .toArray<HTMLElement>("[data-reveal]")
-        .forEach((el) =>
-          gsap.fromTo(
-            el,
-            { y: 40, opacity: 0 },
-            {
-              y: 0,
-              opacity: 1,
-              duration: 0.95,
-              ease: "power3.out",
-              scrollTrigger: { trigger: el, start: "top 92%", once: true },
+      gsap.utils.toArray<HTMLElement>(".motion-heading").forEach((heading) => {
+        gsap.fromTo(
+          heading.querySelectorAll(".word-inner"),
+          { yPercent: 115, rotate: 4 },
+          {
+            yPercent: 0,
+            rotate: 0,
+            duration: 1.15,
+            stagger: 0.055,
+            ease: "power3.out",
+            scrollTrigger: {
+              trigger: heading,
+              start: "top 90%",
+              toggleActions: "play none none reverse",
             },
-          ),
+          },
         );
-      gsap.utils
-        .toArray<HTMLElement>("[data-parallax]")
-        .forEach((el) =>
-          gsap.fromTo(
-            el,
-            { yPercent: -6 },
-            {
-              yPercent: 6,
-              ease: "none",
-              scrollTrigger: {
-                trigger: el.parentElement,
-                start: "top bottom",
-                end: "bottom top",
-                scrub: true,
-              },
+      });
+      gsap.utils.toArray<HTMLElement>("[data-count]").forEach((el) => {
+        const value = Number(el.dataset.count),
+          count = { value: 0 };
+        el.textContent = el.dataset.pad === "2" ? "00" : "0";
+        gsap.to(count, {
+          value,
+          duration: 2.2,
+          ease: "power2.out",
+          onUpdate: () => {
+            el.textContent = String(Math.round(count.value)).padStart(
+              el.dataset.pad === "2" ? 2 : 1,
+              "0",
+            );
+          },
+          scrollTrigger: {
+            trigger: el,
+            start: "top 90%",
+            toggleActions: "restart none none reverse",
+          },
+        });
+      });
+      gsap.utils.toArray<HTMLElement>(".brand-watermark").forEach((el) =>
+        gsap.fromTo(
+          el,
+          { rotate: -25 },
+          {
+            rotate: 30,
+            ease: "none",
+            scrollTrigger: {
+              trigger: el.parentElement,
+              start: "top bottom",
+              end: "bottom top",
+              scrub: 1,
             },
-          ),
-        );
+          },
+        ),
+      );
+      gsap.utils.toArray<HTMLElement>("[data-reveal]").forEach((el) =>
+        gsap.fromTo(
+          el,
+          { y: 40, opacity: 0 },
+          {
+            y: 0,
+            opacity: 1,
+            duration: 0.95,
+            ease: "power3.out",
+            scrollTrigger: { trigger: el, start: "top 92%", once: true },
+          },
+        ),
+      );
+      gsap.utils.toArray<HTMLElement>("[data-parallax]").forEach((el) =>
+        gsap.fromTo(
+          el,
+          { yPercent: -6 },
+          {
+            yPercent: 6,
+            ease: "none",
+            scrollTrigger: {
+              trigger: el.parentElement,
+              start: "top bottom",
+              end: "bottom top",
+              scrub: true,
+            },
+          },
+        ),
+      );
       if (root.current?.querySelector(".hero"))
         gsap.to(".hero-visual", {
           yPercent: 17,
@@ -160,23 +293,21 @@ export default function Site({ page, slug }: { page: Page; slug?: string }) {
             scrub: true,
           },
         });
-      gsap.utils
-        .toArray<HTMLElement>(".manifesto-word")
-        .forEach((word, i) =>
-          gsap.fromTo(
-            word,
-            { opacity: 0.22 },
-            {
-              opacity: 1,
-              scrollTrigger: {
-                trigger: ".manifesto",
-                start: `top ${75 - i * 1.25}%`,
-                end: `top ${55 - i * 1.25}%`,
-                scrub: true,
-              },
+      gsap.utils.toArray<HTMLElement>(".manifesto-word").forEach((word, i) =>
+        gsap.fromTo(
+          word,
+          { opacity: 0.22 },
+          {
+            opacity: 1,
+            scrollTrigger: {
+              trigger: ".manifesto",
+              start: `top ${75 - i * 1.25}%`,
+              end: `top ${55 - i * 1.25}%`,
+              scrub: true,
             },
-          ),
-        );
+          },
+        ),
+      );
       const rail = root.current?.querySelector<HTMLElement>(".project-rail");
       if (rail)
         responsive.add("(min-width: 1001px)", () => {
@@ -214,10 +345,18 @@ export default function Site({ page, slug }: { page: Page; slug?: string }) {
       window.removeEventListener("load", refresh);
       responsive.revert();
       ctx.revert();
+      root.current
+        ?.querySelectorAll<HTMLElement>("[data-count]")
+        .forEach((el) => {
+          el.textContent = String(el.dataset.count).padStart(
+            el.dataset.pad === "2" ? 2 : 1,
+            "0",
+          );
+        });
       gsap.ticker.remove(tick);
       lenis.destroy();
     };
-  }, [motion, menu, page]);
+  }, [motion, menu, page, slug, entered]);
   useEffect(() => {
     if (!motion || !matchMedia("(pointer:fine)").matches || !cursor.current)
       return;
@@ -228,29 +367,51 @@ export default function Site({ page, slug }: { page: Page; slug?: string }) {
       x(e.clientX);
       y(e.clientY);
       const link = (e.target as HTMLElement).closest("[data-cursor]");
-      el.classList.toggle("visible", !!link);
+      el.classList.add("visible");
+      el.classList.toggle("is-context", !!link);
+      el.classList.toggle(
+        "is-link",
+        !!(e.target as HTMLElement).closest("a, button"),
+      );
       el.textContent = link?.getAttribute("data-cursor") ?? "";
     };
     window.addEventListener("pointermove", move, { passive: true });
-    return () => window.removeEventListener("pointermove", move);
+    const leave = () => el.classList.remove("visible");
+    document.addEventListener("pointerleave", leave);
+    return () => {
+      window.removeEventListener("pointermove", move);
+      document.removeEventListener("pointerleave", leave);
+    };
   }, [motion]);
   return (
     <div ref={root} className={`site ${motion ? "motion-on" : "motion-off"}`}>
-      <a className="skip-link" href="#main">
+      {loading && (
+        <div
+          className="brand-loader"
+          aria-label="CDRC — Architecture and interior design"
+          role="status"
+        >
+          <div className="loader-inner">
+            <LogoMark className="loader-emblem" />
+            <span className="loader-name">CDRC</span>
+            <span className="loader-caption">
+              CANADIAN DESIGN RESOURCE CENTER
+            </span>
+            <span className="loader-rule" />
+          </div>
+        </div>
+      )}
+      <a className="skip-link" href="#main" tabIndex={loading ? -1 : undefined}>
         Skip to content
       </a>
       <div className="reading-progress" />
       <div className="custom-cursor" ref={cursor} aria-hidden="true" />
       <header
+        inert={loading && motion}
         className={`site-header ${scrolled ? "is-scrolled" : ""} ${photoHero && !scrolled ? "over-photo" : "solid-header"}`}
       >
         <Link href="/" className="brand" aria-label="CDRC home">
-          <img
-            src={image("logo.png")}
-            alt="Canadian Design Resource Center"
-            width="400"
-            height="188"
-          />
+          <BrandLogo />
         </Link>
         <nav aria-label="Main navigation">
           {[
@@ -268,8 +429,21 @@ export default function Site({ page, slug }: { page: Page; slug?: string }) {
           ))}
         </nav>
         <div className="nav-actions">
+          <button
+            className="header-motion"
+            aria-label={motion ? "Turn motion off" : "Turn motion on"}
+            aria-pressed={motion}
+            onClick={() => {
+              setMotion(!motion);
+              localStorage.setItem("cdrc-motion", motion ? "off" : "on");
+            }}
+          >
+            <span className="motion-indicator" />
+            <span className="motion-label">Motion {motion ? "on" : "off"}</span>
+          </button>
           <Link href="/contact" className="enquire">
-            Start a conversation <Arrow />
+            <span className="enquire-desktop">Start a conversation</span>
+            <span className="enquire-mobile">Enquire</span> <Arrow />
           </Link>
           <Dialog open={menu} onOpenChange={setMenu}>
             <DialogTrigger asChild>
@@ -283,7 +457,7 @@ export default function Site({ page, slug }: { page: Page; slug?: string }) {
                 Explore CDRC’s projects, studio and expertise.
               </DialogDescription>
               <div className="menu-top">
-                <span>CDRC / CANADIAN DESIGN RESOURCE CENTER</span>
+                <BrandLogo className="menu-brand-art" />
                 <DialogClose className="round-button" aria-label="Close menu">
                   <X />
                 </DialogClose>
@@ -311,7 +485,7 @@ export default function Site({ page, slug }: { page: Page; slug?: string }) {
           </Dialog>
         </div>
       </header>
-      <main id="main">
+      <main id="main" inert={loading && motion}>
         {page === "home" && (
           <>
             <Hero motion={motion} />
@@ -417,20 +591,20 @@ export default function Site({ page, slug }: { page: Page; slug?: string }) {
               second="to privacy."
             />
             <section className="privacy section-pad">
-              <h2>Project enquiries</h2>
+              <MotionHeading>Project enquiries</MotionHeading>
               <p>
                 When you send an enquiry, we collect the name, email address,
                 optional phone number, project interest and message you provide.
                 Canadian Design Resource Center uses this information to review
                 and respond to your request.
               </p>
-              <h2>Storage and access</h2>
+              <MotionHeading>Storage and access</MotionHeading>
               <p>
                 Enquiries are stored in the website’s hosted database and are
                 available to the website owner. Please avoid including sensitive
                 personal information in your message.
               </p>
-              <h2>Your choices</h2>
+              <MotionHeading>Your choices</MotionHeading>
               <p>
                 You can contact <a href={`mailto:${email}`}>{email}</a> to
                 request access to, correction of, or deletion of your enquiry.
@@ -441,10 +615,10 @@ export default function Site({ page, slug }: { page: Page; slug?: string }) {
           </>
         )}
       </main>
-      <footer className="footer">
+      <footer className="footer" inert={loading && motion}>
         <div className="footer-top">
           <Link href="/" className="footer-brand">
-            <img src={image("logo.png")} alt="CDRC" width="400" height="188" />
+            <BrandLogo />
           </Link>
           <p>
             Architecture. Interiors.
@@ -472,7 +646,8 @@ export default function Site({ page, slug }: { page: Page; slug?: string }) {
           </div>
         </div>
         <div className="footer-wordmark" aria-hidden="true">
-          Considered.
+          <LogoMark className="footer-emblem" />
+          <span>CDRC</span>
         </div>
         <div className="footer-bottom">
           <span>
@@ -568,14 +743,15 @@ function Hero({ motion }: { motion: boolean }) {
 function Intro({ about = false }: { about?: boolean }) {
   return (
     <section id="intro" className="intro">
+      <LogoMark className="brand-watermark" />
       <span className="eyebrow" data-reveal>
         01 / THE STUDIO
       </span>
-      <h2 data-reveal>
+      <MotionHeading data-reveal>
         Your vision.
         <br />
         <em>Our perspective.</em>
-      </h2>
+      </MotionHeading>
       <div className="intro-copy" data-reveal>
         <p>
           Canadian Design Resource Center brings architecture, interiors and
@@ -602,7 +778,7 @@ function Intro({ about = false }: { about?: boolean }) {
           CONNECTED ACROSS CONTINENTS.
         </span>
         <div>
-          <b>15</b>
+          <b data-count="15">15</b>
           <span>
             Years of experience
             <br />
@@ -618,9 +794,9 @@ function SelectedWork() {
     <section className="selected-work">
       <div className="section-head">
         <span className="eyebrow">02 / SELECTED WORK</span>
-        <h2>
+        <MotionHeading>
           Places. <em>With presence.</em>
-        </h2>
+        </MotionHeading>
         <TextLink href="/projects">All projects</TextLink>
       </div>
       <div className="project-rail">
@@ -637,7 +813,9 @@ function SelectedWork() {
                 alt={`${p.title} in ${p.place}`}
                 loading="lazy"
               />
-              <span className="card-index">0{i + 1}</span>
+              <span className="card-index" data-count={i + 1} data-pad="2">
+                0{i + 1}
+              </span>
               <span className="card-arrow">
                 <Arrow />
               </span>
@@ -662,7 +840,7 @@ function Manifesto() {
   return (
     <section className="manifesto">
       <span className="eyebrow">THE ART OF BELONGING</span>
-      <h2>
+      <MotionHeading>
         {"We shape spaces around people. Their stories. Their rituals."
           .split(" ")
           .map((word, i) => (
@@ -677,7 +855,7 @@ function Manifesto() {
             </span>
           ))}
         </em>
-      </h2>
+      </MotionHeading>
       <div className="manifesto-bottom">
         <p>
           Practicality and aesthetics, in equal measure.
@@ -697,11 +875,11 @@ function Expertise({ full = false }: { full?: boolean }) {
     >
       <div className="section-head">
         <span className="eyebrow">03 / OUR EXPERTISE</span>
-        <h2>
+        <MotionHeading>
           One vision.
           <br />
           <em>Every detail.</em>
-        </h2>
+        </MotionHeading>
       </div>
       <div className="expertise-grid">
         <div className="expertise-photo">
@@ -753,16 +931,22 @@ function Process() {
     <section className="process section-pad">
       <div className="section-head">
         <span className="eyebrow">04 / THE PROCESS</span>
-        <h2>
+        <MotionHeading>
           Thoughtfully imagined.
           <br />
           <em>Carefully brought to life.</em>
-        </h2>
+        </MotionHeading>
       </div>
       <div className="process-grid">
         {process.map((p) => (
           <article data-reveal key={p.number}>
-            <span className="process-number">{p.number}</span>
+            <span
+              className="process-number"
+              data-count={Number(p.number)}
+              data-pad="2"
+            >
+              {p.number}
+            </span>
             <h3>{p.title}</h3>
             <p>{p.text}</p>
           </article>
@@ -865,7 +1049,7 @@ function ProjectIndex() {
                 </span>
               </div>
               <div className="project-caption">
-                <h2>{p.title}</h2>
+                <MotionHeading>{p.title}</MotionHeading>
                 <span>{p.place}</span>
               </div>
               <p className="project-category">
@@ -930,11 +1114,11 @@ function ProjectDetail({
       </section>
       <section className="project-intro section-pad">
         <span className="eyebrow">A CDRC PROJECT</span>
-        <h2 data-reveal>
+        <MotionHeading data-reveal>
           A closer look.
           <br />
           <em>A different perspective.</em>
-        </h2>
+        </MotionHeading>
         <p>{project.description}</p>
       </section>
       <section id="project-gallery" className="detail-gallery section-pad">
@@ -1015,11 +1199,11 @@ function ProjectDetail({
       <section className="next-project">
         <span className="eyebrow">NEXT PROJECT</span>
         <Link href={`/projects/${next.slug}`} data-cursor="Explore">
-          <h2>
+          <MotionHeading>
             {next.title}
             <br />
             <em>{next.place}</em>
-          </h2>
+          </MotionHeading>
           <Arrow />
         </Link>
       </section>
@@ -1038,11 +1222,11 @@ function ContactForm() {
     <section className="contact-layout section-pad">
       <aside>
         <span className="eyebrow">TELL US YOUR VISION</span>
-        <h2>
+        <MotionHeading>
           A conversation.
           <br />
           <em>A beginning.</em>
-        </h2>
+        </MotionHeading>
         <p>
           Share a little about your project, its location and what you hope to
           achieve.
@@ -1188,7 +1372,7 @@ function Locations() {
             <span>
               0{i + 1} / {country}
             </span>
-            <h2>{city}</h2>
+            <MotionHeading>{city}</MotionHeading>
             <a href={`tel:${href}`}>
               {phone}
               <Arrow />

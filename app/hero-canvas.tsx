@@ -21,13 +21,13 @@ export default function HeroCanvas({
         try {
           renderer = new THREE.WebGLRenderer({
             alpha: true,
-            antialias: false,
+            antialias: true,
             powerPreference: "low-power",
           });
         } catch {
           return;
         }
-        renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+        renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
         renderer.domElement.setAttribute("aria-hidden", "true");
         el.appendChild(renderer.domElement);
         const scene = new THREE.Scene(),
@@ -35,27 +35,22 @@ export default function HeroCanvas({
         const geometry = new THREE.PlaneGeometry(2, 2);
         const target = new THREE.Vector2(0.5, 0.5),
           mouse = target.clone();
-        let ready = false,
-          visible = true;
-        const texture = new THREE.TextureLoader().load(src, () => {
-          ready = true;
-          resize();
-        });
-        texture.colorSpace = THREE.SRGBColorSpace;
+        let visible = true;
         const material = new THREE.ShaderMaterial({
           uniforms: {
-            uImage: { value: texture },
             uMouse: { value: mouse },
             uAspect: { value: new THREE.Vector2(1, 1) },
             uStrength: { value: 0 },
+            uTime: { value: 0 },
           },
           vertexShader:
             "varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position,1.);}",
-          fragmentShader:
-            `uniform sampler2D uImage; uniform vec2 uMouse; uniform vec2 uAspect; uniform float uStrength; varying vec2 vUv; void main(){vec2 p=(vUv-.5)*uAspect+.5;vec2 d=vUv-uMouse;float lens=exp(-dot(d,d)*12.);p+=d*lens*.012*uStrength;p+=(uMouse-.5)*.005;vec4 color=texture2D(uImage,clamp(p,.001,.999));gl_FragColor=color;#include <tonemapping_fragment>\n#include <colorspace_fragment>}`.replace(
-              ";#include",
-              ";\n#include",
-            ),
+          transparent: true,
+          fragmentShader: `uniform vec2 uMouse; uniform vec2 uAspect; uniform float uStrength; uniform float uTime; varying vec2 vUv;
+            void main(){vec2 d=(vUv-uMouse)*uAspect;float r=length(d);float a=atan(d.y,d.x);float curve=sin(a*3.+uTime*.35)*.009;
+            float rings=abs(sin((r+curve)*58.-uTime*.5));float line=1.-smoothstep(.025,.07,rings);
+            float fade=smoothstep(.035,.085,r)*(1.-smoothstep(.19,.28,r));
+            gl_FragColor=vec4(.78,.70,.59,line*fade*uStrength*.25);}`,
         });
         scene.add(new THREE.Mesh(geometry, material));
         function resize() {
@@ -63,20 +58,15 @@ export default function HeroCanvas({
           const w = el!.clientWidth,
             h = el!.clientHeight;
           renderer.setSize(w, h);
-          const ratio = w / h,
-            photo = texture.image
-              ? texture.image.width / texture.image.height
-              : 1.5;
-          material.uniforms.uAspect.value.set(
-            Math.min(1, ratio / photo) * 0.98,
-            Math.min(1, photo / ratio) * 0.98,
-          );
+          material.uniforms.uAspect.value.set(w / h, 1);
         }
-        const move = (e: PointerEvent) =>
+        const move = (e: PointerEvent) => {
+          const bounds = el!.getBoundingClientRect();
           target.set(
-            e.clientX / window.innerWidth,
-            1 - e.clientY / window.innerHeight,
+            (e.clientX - bounds.left) / bounds.width,
+            1 - (e.clientY - bounds.top) / bounds.height,
           );
+        };
         const observer = new IntersectionObserver((entries) => {
           visible = entries[0].isIntersecting;
         });
@@ -85,7 +75,8 @@ export default function HeroCanvas({
         sizeObserver.observe(el);
         window.addEventListener("pointermove", move, { passive: true });
         renderer.setAnimationLoop(() => {
-          if (!ready || !visible || document.hidden) return;
+          if (!visible || document.hidden) return;
+          material.uniforms.uTime.value = performance.now() / 1000;
           mouse.lerp(target, 0.045);
           material.uniforms.uStrength.value = Math.min(
             1,
@@ -98,7 +89,6 @@ export default function HeroCanvas({
           window.removeEventListener("pointermove", move);
           observer.disconnect();
           sizeObserver.disconnect();
-          texture.dispose();
           geometry.dispose();
           material.dispose();
           renderer.dispose();
