@@ -769,7 +769,6 @@ function Hero({ motion }: { motion: boolean }) {
       </div>
       <div className="hero-shade" />
       <div className="hero-topline">
-        <span>ARCHITECTURE & INTERIOR DESIGN</span>
         <span>VANCOUVER · DUBAI · LONDON</span>
       </div>
       <div className="hero-title">
