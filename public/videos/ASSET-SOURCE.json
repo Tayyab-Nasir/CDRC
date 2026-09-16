@@ -1,20 +1,15 @@
 {
-  "title": "Video of a House Interior",
-  "creator": "Kindel Media",
-  "platform": "Pexels",
-  "sourcePage": "https://www.pexels.com/video/video-of-a-house-interior-7578554/",
-  "sourceDownload": "https://videos.pexels.com/video-files/7578554/7578554-uhd_3840_2160_30fps.mp4",
-  "license": "https://www.pexels.com/license/",
-  "credit": "Stock footage by Kindel Media / Pexels",
-  "attributionRequired": false,
-  "usage": "Commercial website hero; stock design inspiration, not a CDRC client project",
-  "originalWidth": 3840,
-  "originalHeight": 2160,
-  "fps": 30,
-  "durationSeconds": 10.133333,
-  "originalFile": "interior-7578554-4k-original.mp4",
+  "usage": "User-supplied CDRC hero sequence",
+  "sequence": [
+    "9809096-uhd_3840_2158_30fps.mp4",
+    "8488768-hd_1920_1080_25fps.mp4",
+    "5093700-uhd_3840_2160_25fps.mp4",
+    "CDRC - Logo_animation.mp4"
+  ],
+  "order": "Architecture clips in supplied order; CDRC logo animation last",
   "desktopFile": "cdrc-interior-stock-4k.mp4",
   "mobileFile": "cdrc-interior-stock-1080.mp4",
   "poster": "cdrc-interior-stock-poster.jpg",
-  "processing": "H.264 encode CRF23 fast preset, yuv420p, fast-start; all audio removed; 4K dimensions retained; 1080p version downscaled; no scene changes"
+  "durationSeconds": 24.36,
+  "processing": "Curated eight-second architecture passages with 0.6-second crossfades, normalized to 16:9 at 25fps, H.264 fast-start, audio removed; 4K desktop and 1080p mobile versions"
 }

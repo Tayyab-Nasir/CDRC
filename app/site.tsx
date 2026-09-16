@@ -764,7 +764,7 @@ function Hero({ motion }: { motion: boolean }) {
           loop
           playsInline
           preload="none"
-          aria-label="A modern interior with warm timber, leather seating and natural light"
+          aria-label="Architecture and interior design film ending with the CDRC emblem"
         />
       </div>
       <div className="hero-shade" />
@@ -853,27 +853,31 @@ function GlobalPresence() {
       </div>
       <div className="presence-rule" />
       <div className="presence-map-card" data-reveal>
-        <img
-          className="presence-map"
-          src="/images/world-map-robinson.svg"
-          alt=""
-          width="2048"
-          height="1039"
-        />
-        <div className="presence-markers" aria-label="Choose a region">
-          {presenceRegions.map((region, index) => (
-            <button
-              key={region.name}
-              className={`presence-marker ${region.className}`}
-              aria-label={`Show ${region.name}`}
-              aria-pressed={active === index}
-              aria-controls="presence-detail"
-              onClick={() => setActive(index)}
-            >
-              <span aria-hidden="true">{active === index ? "×" : ""}</span>
-              <b>{region.shortName ?? region.name}</b>
-            </button>
-          ))}
+        <div className="presence-map-plane">
+          <img
+            className="presence-map"
+            src="/images/world-map-robinson.svg"
+            alt=""
+            width="2048"
+            height="1039"
+          />
+          <div className="presence-markers" aria-label="Choose a region">
+            {presenceRegions.map((region, index) => (
+              <button
+                key={region.name}
+                className={`presence-marker ${region.className}`}
+                aria-label={`Show ${region.name}`}
+                aria-pressed={active === index}
+                aria-controls="presence-detail"
+                onClick={() => setActive(index)}
+              >
+                <span aria-hidden="true">
+                  {active === index ? "×" : ""}
+                </span>
+                <b>{region.shortName ?? region.name}</b>
+              </button>
+            ))}
+          </div>
         </div>
         <article
           id="presence-detail"
