@@ -18,8 +18,6 @@ import {
   ArrowDown,
   ArrowLeft,
   ArrowRight,
-  Pause,
-  Play,
   Plus,
   Menu,
   Check,
@@ -541,6 +539,7 @@ export default function Site({ page, slug }: { page: Page; slug?: string }) {
             <Manifesto />
             <Expertise motion={motion} />
             <Process motion={motion} />
+            <GlobalPresence />
             <ContactBand />
           </>
         )}
@@ -718,14 +717,8 @@ export default function Site({ page, slug }: { page: Page; slug?: string }) {
 }
 
 function Hero({ motion }: { motion: boolean }) {
-  const [slide, setSlide] = useState(-1);
-  const [paused, setPaused] = useState(false);
-  const [playing, setPlaying] = useState(false);
   const [filmSource, setFilmSource] = useState<string>();
   const film = useRef<HTMLVideoElement>(null);
-  const slides = [projects[0], projects[1], projects[2]],
-    current = slides[Math.max(0, slide)];
-  const isFilm = slide === -1;
   useEffect(() => {
     if (motion && !filmSource) {
       setFilmSource(
@@ -737,14 +730,11 @@ function Hero({ motion }: { motion: boolean }) {
   }, [motion, filmSource]);
   useEffect(() => {
     const video = film.current;
-    if (!video || !isFilm) return;
+    if (!video) return;
     let visible = false;
-    let disposed = false;
     const sync = () => {
-      if (motion && !paused && visible && !document.hidden && filmSource) {
-        video.play().catch(() => {
-          if (!disposed) setPlaying(false);
-        });
+      if (motion && visible && !document.hidden && filmSource) {
+        video.play().catch(() => undefined);
       } else video.pause();
     };
     const observer = new IntersectionObserver(
@@ -757,41 +747,25 @@ function Hero({ motion }: { motion: boolean }) {
     observer.observe(video);
     document.addEventListener("visibilitychange", sync);
     return () => {
-      disposed = true;
       observer.disconnect();
       document.removeEventListener("visibilitychange", sync);
       video.pause();
     };
-  }, [motion, paused, isFilm, filmSource]);
+  }, [motion, filmSource]);
   return (
-    <section className={`hero ${isFilm ? "hero-film" : ""}`}>
+    <section className="hero hero-film">
       <div className="hero-visual">
-        {isFilm ? (
-          <video
-            ref={film}
-            className="hero-video"
-            src={filmSource}
-            poster="/images/cdrc-interior-stock-poster.jpg"
-            muted
-            loop
-            playsInline
-            preload="none"
-            aria-label="Design inspiration film: a modern interior with warm timber, leather seating and natural light"
-            onPlay={() => setPlaying(true)}
-            onPause={() => setPlaying(false)}
-            onError={() => setPlaying(false)}
-          />
-        ) : (
-          <>
-            <img
-              className="hero-image"
-              src={image(current.image)}
-              alt={`${current.title}, ${current.place}`}
-              fetchPriority="high"
-            />
-            <HeroCanvas src={image(current.image)} enabled={motion} />
-          </>
-        )}
+        <video
+          ref={film}
+          className="hero-video"
+          src={filmSource}
+          poster="/images/cdrc-interior-stock-poster.jpg"
+          muted
+          loop
+          playsInline
+          preload="none"
+          aria-label="A modern interior with warm timber, leather seating and natural light"
+        />
       </div>
       <div className="hero-shade" />
       <div className="hero-topline">
@@ -813,77 +787,107 @@ function Hero({ motion }: { motion: boolean }) {
       </div>
       <Link
         className="hero-orbit"
-        href={isFilm ? "/services" : `/projects/${current.slug}`}
-        aria-label={
-          isFilm ? "Explore our expertise" : `Explore ${current.label}`
-        }
+        href="/services"
+        aria-label="Explore our expertise"
         data-cursor="Explore"
       >
         <Arrow />
         <span>
           EXPLORE
           <br />
-          {isFilm ? "OUR EXPERTISE" : "THE PROJECT"}
+          OUR EXPERTISE
         </span>
       </Link>
       <div className="hero-bottom">
         <a href="#intro">
           Scroll to explore <ArrowDown size={16} />
         </a>
-        <span className="hero-location">
-          {isFilm
-            ? "INTERIOR FILM / DESIGN INSPIRATION"
-            : `0${slide + 1} / ${current.place.toUpperCase()}`}
-        </span>
-        <div className="hero-media-controls">
-          {isFilm && (
-            <button
-              className="film-toggle"
-              disabled={!motion}
-              aria-label={
-                !motion
-                  ? "Film paused — turn motion on to play"
-                  : playing
-                    ? "Pause interior film"
-                    : "Play interior film"
-              }
-              onClick={() => {
-                if (playing) setPaused(true);
-                else {
-                  setPaused(false);
-                  film.current?.play().catch(() => setPlaying(false));
-                }
-              }}
-            >
-              {playing ? <Pause size={16} /> : <Play size={16} />}
-            </button>
-          )}
-          <div
-            className="slide-controls"
-            aria-label="Featured film and projects"
-          >
-            <button
-              aria-label="Show interior film"
-              aria-pressed={isFilm}
-              onClick={() => setSlide(-1)}
-            >
-              Film
-              <span />
-            </button>
-            {slides.map((p, i) => (
-              <button
-                aria-label={`Show ${p.label}`}
-                aria-pressed={slide === i}
-                key={p.slug}
-                onClick={() => setSlide(i)}
-              >
-                0{i + 1}
-                <span />
-              </button>
-            ))}
-          </div>
-        </div>
       </div>
+    </section>
+  );
+}
+
+const presenceRegions = [
+  {
+    name: "Canada",
+    className: "is-canada",
+    text: "Rooted in Vancouver, our work pairs local knowledge with a wider international point of view.",
+  },
+  {
+    name: "United Kingdom",
+    shortName: "UK",
+    className: "is-uk",
+    text: "Our London projects balance heritage, proportion and contemporary ways of living.",
+  },
+  {
+    name: "Middle East",
+    className: "is-middle-east",
+    text: "From Dubai, we shape expressive homes and commercial spaces for the region’s evolving design culture.",
+  },
+  {
+    name: "Asia",
+    className: "is-asia",
+    text: "Across Asia, we bring a collaborative approach to architecture, interiors and crafted detail.",
+  },
+];
+
+function GlobalPresence() {
+  const [active, setActive] = useState(2);
+  const current = presenceRegions[active];
+  return (
+    <section className="global-presence" aria-labelledby="presence-title">
+      <LogoMark className="presence-watermark" />
+      <div className="presence-heading">
+        <span className="presence-kicker" aria-hidden="true">
+          DESIGNED
+          <br />
+          ACROSS
+          <br />
+          BORDERS
+        </span>
+        <h2 id="presence-title" data-reveal>
+          Thoughtful design shaped
+          <br />
+          <em>across global borders.</em>
+        </h2>
+      </div>
+      <div className="presence-rule" />
+      <div className="presence-map-card" data-reveal>
+        <img
+          className="presence-map"
+          src="/images/world-map-robinson.svg"
+          alt=""
+          width="2048"
+          height="1039"
+        />
+        <div className="presence-markers" aria-label="Choose a region">
+          {presenceRegions.map((region, index) => (
+            <button
+              key={region.name}
+              className={`presence-marker ${region.className}`}
+              aria-label={`Show ${region.name}`}
+              aria-pressed={active === index}
+              aria-controls="presence-detail"
+              onClick={() => setActive(index)}
+            >
+              <span aria-hidden="true">{active === index ? "×" : ""}</span>
+              <b>{region.shortName ?? region.name}</b>
+            </button>
+          ))}
+        </div>
+        <article
+          id="presence-detail"
+          className="presence-detail"
+          aria-live="polite"
+        >
+          <span>0{active + 1} / GLOBAL REACH</span>
+          <h3>{current.name}</h3>
+          <p>{current.text}</p>
+        </article>
+      </div>
+      <p className="presence-instruction">
+        Select a location to explore our international perspective.
+      </p>
     </section>
   );
 }
