@@ -33,8 +33,11 @@ try {
         ...process.env,
         NEXT_PUBLIC_STATIC_CONTACT_FORM: "true",
         NEXT_PUBLIC_SITE_URL:
-          process.env.DEPLOY_PRIME_URL ??
+          (process.env.CONTEXT === "production"
+            ? process.env.URL
+            : process.env.DEPLOY_PRIME_URL) ??
           process.env.URL ??
+          process.env.DEPLOY_PRIME_URL ??
           process.env.NEXT_PUBLIC_SITE_URL ??
           "https://cdrc-design-studio.tayyab-nasir007.chatgpt.site",
       },
