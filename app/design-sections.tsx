@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import Link from "next/link";
 import { ArrowUpRight, ArrowDown } from "lucide-react";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
@@ -174,14 +173,14 @@ export function Expertise({
             </div>
             <div className="discipline-bottom">
               <p>{discipline.summary}</p>
-              <Link
+              <a
                 className="discipline-link"
                 href={`/services#${slugs[i]}`}
                 onClick={() => full && setSelected(slugs[i])}
               >
                 Explore {discipline.title.toLowerCase()}
                 <ArrowUpRight size={19} />
-              </Link>
+              </a>
             </div>
           </article>
         ))}
@@ -209,10 +208,10 @@ export function Expertise({
                 <AccordionContent>
                   <p>{service.text}</p>
                   <p className="service-details">{service.details}</p>
-                  <Link className="text-link" href="/contact">
+                  <a className="text-link" href="/contact">
                     Discuss your project
                     <ArrowUpRight size={20} />
-                  </Link>
+                  </a>
                 </AccordionContent>
               </AccordionItem>
             ))}
@@ -229,7 +228,7 @@ export function Expertise({
             </p>
           </div>
           {services.slice(3).map((service, i) => (
-            <Link
+            <a
               key={service.title}
               href={`/services#${slugs[i + 3]}`}
               className="specialism-link"
@@ -238,7 +237,7 @@ export function Expertise({
               <h3>{service.title}</h3>
               <p>{service.details}</p>
               <ArrowUpRight />
-            </Link>
+            </a>
           ))}
         </div>
       )}
@@ -439,10 +438,10 @@ export function Process({ motion }: { motion: boolean }) {
                     <p>{step.text}</p>
                     <span className="process-detail">{scenes[i].detail}</span>
                     {i === 3 && (
-                      <Link className="text-link" href="/contact">
+                      <a className="text-link" href="/contact">
                         Begin your project
                         <ArrowUpRight size={20} />
-                      </Link>
+                      </a>
                     )}
                   </div>
                 </div>

@@ -8,8 +8,6 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import Link from "next/link";
-import { usePathname } from "next/navigation";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import Lenis from "lenis";
@@ -121,10 +119,10 @@ function TextLink({
   children: React.ReactNode;
 }) {
   return (
-    <Link className="text-link" href={href}>
+    <a className="text-link" href={href}>
       {children}
       <Arrow />
-    </Link>
+    </a>
   );
 }
 
@@ -137,7 +135,14 @@ export default function Site({ page, slug }: { page: Page; slug?: string }) {
     [scrolled, setScrolled] = useState(false),
     [entered, setEntered] = useState(false),
     [loading, setLoading] = useState(page === "home");
-  const pathname = usePathname();
+  const pathname =
+    page === "home"
+      ? "/"
+      : page === "project" && slug
+        ? `/projects/${slug}`
+        : page === "not-found"
+          ? ""
+          : `/${page}`;
   const project = projects.find((p) => p.slug === slug);
   const photoHero = page === "home" || page === "project";
   useEffect(() => {
@@ -467,16 +472,16 @@ export default function Site({ page, slug }: { page: Page; slug?: string }) {
         inert={loading && motion}
         className={`site-header ${scrolled ? "is-scrolled" : ""} ${photoHero && !scrolled ? "over-photo" : "solid-header"}`}
       >
-        <Link href="/" className="brand" aria-label="CDRC home">
+        <a href="/" className="brand" aria-label="CDRC home">
           <BrandLogo />
-        </Link>
+        </a>
         <nav aria-label="Main navigation">
           {[
             ["/projects", "Projects"],
             ["/about", "The studio"],
             ["/services", "Expertise"],
           ].map(([href, label]) => (
-            <Link
+            <a
               aria-current={
                 pathname === href || pathname.startsWith(`${href}/`)
                   ? "page"
@@ -486,7 +491,7 @@ export default function Site({ page, slug }: { page: Page; slug?: string }) {
               key={href}
             >
               {label}
-            </Link>
+            </a>
           ))}
         </nav>
         <div className="nav-actions">
@@ -503,10 +508,10 @@ export default function Site({ page, slug }: { page: Page; slug?: string }) {
             <span className="motion-indicator" />
             <span className="motion-label">Motion {motion ? "on" : "off"}</span>
           </button>
-          <Link href="/contact" className="enquire">
+          <a href="/contact" className="enquire">
             <span className="enquire-desktop">Start a conversation</span>
             <span className="enquire-mobile">Enquire</span> <Arrow />
-          </Link>
+          </a>
           <Dialog open={menu} onOpenChange={setMenu}>
             <DialogTrigger asChild>
               <button
@@ -536,11 +541,11 @@ export default function Site({ page, slug }: { page: Page; slug?: string }) {
                   ["/services", "Expertise"],
                   ["/contact", "Let’s talk"],
                 ].map(([href, label], i) => (
-                  <Link href={href} onClick={() => setMenu(false)} key={href}>
+                  <a href={href} onClick={() => setMenu(false)} key={href}>
                     <span>0{i + 1}</span>
                     {label}
                     <Arrow />
-                  </Link>
+                  </a>
                 ))}
               </nav>
               <a className="menu-email" href={`mailto:${email}`}>
@@ -703,14 +708,14 @@ export default function Site({ page, slug }: { page: Page; slug?: string }) {
                   "Tell us about your space and what you have in mind.",
                 ],
               ].map(([href, label, description], index) => (
-                <Link href={href} key={href} data-reveal>
+                <a href={href} key={href} data-reveal>
                   <span>0{index + 1}</span>
                   <div>
                     <h2>{label}</h2>
                     <p>{description}</p>
                   </div>
                   <Arrow />
-                </Link>
+                </a>
               ))}
             </section>
           </>
@@ -718,18 +723,18 @@ export default function Site({ page, slug }: { page: Page; slug?: string }) {
       </main>
       <footer className="footer" inert={loading && motion}>
         <div className="footer-top">
-          <Link href="/" className="footer-brand">
+          <a href="/" className="footer-brand">
             <BrandLogo />
-          </Link>
+          </a>
           <p>
             Architecture. Interiors.
             <br />A lasting point of view.
           </p>
           <nav aria-label="Footer navigation">
-            <Link href="/projects">Projects</Link>
-            <Link href="/about">The studio</Link>
-            <Link href="/services">Expertise</Link>
-            <Link href="/contact">Contact</Link>
+            <a href="/projects">Projects</a>
+            <a href="/about">The studio</a>
+            <a href="/services">Expertise</a>
+            <a href="/contact">Contact</a>
           </nav>
           <div>
             <span className="eyebrow">STAY IN TOUCH</span>
@@ -754,7 +759,7 @@ export default function Site({ page, slug }: { page: Page; slug?: string }) {
           <span>
             © {new Date().getFullYear()} Canadian Design Resource Center
           </span>
-          <Link href="/privacy">Privacy</Link>
+          <a href="/privacy">Privacy</a>
           <button
             type="button"
             onClick={() => {
@@ -840,7 +845,7 @@ function Hero({ motion }: { motion: boolean }) {
           </span>
         </h1>
       </div>
-      <Link
+      <a
         className="hero-orbit"
         href="/services"
         aria-label="Explore our expertise"
@@ -852,7 +857,7 @@ function Hero({ motion }: { motion: boolean }) {
           <br />
           OUR EXPERTISE
         </span>
-      </Link>
+      </a>
       <div className="hero-bottom">
         <a href="#intro">
           Scroll to explore <ArrowDown size={16} />
@@ -1012,7 +1017,7 @@ function SelectedWork() {
       </div>
       <div className="project-rail">
         {projects.slice(0, 3).map((p, i) => (
-          <Link
+          <a
             className="project-card"
             data-cursor="Explore"
             href={`/projects/${p.slug}`}
@@ -1035,7 +1040,7 @@ function SelectedWork() {
               <h3>{p.title}</h3>
               <span>{p.place}</span>
             </div>
-          </Link>
+          </a>
         ))}
       </div>
       <div className="rail-hint">
@@ -1084,7 +1089,7 @@ function ContactBand() {
       <span className="eyebrow" data-reveal>
         YOUR NEXT CHAPTER
       </span>
-      <Link
+      <a
         href="/contact"
         data-cursor="Let’s talk"
         className="contact-title"
@@ -1096,7 +1101,7 @@ function ContactBand() {
         <span className="contact-circle">
           <Arrow />
         </span>
-      </Link>
+      </a>
       <div className="contact-band-bottom">
         <p>A home. A workspace. A new perspective.</p>
         <a href={`mailto:${email}`}>{email}</a>
@@ -1155,7 +1160,7 @@ function ProjectIndex() {
         {projects
           .filter((p) => filter === "All" || p.category === filter)
           .map((p, i) => (
-            <Link
+            <a
               href={`/projects/${p.slug}`}
               className="project-card"
               data-cursor="Explore"
@@ -1179,7 +1184,7 @@ function ProjectIndex() {
               <p className="project-category">
                 {p.category} / 0{i + 1}
               </p>
-            </Link>
+            </a>
           ))}
       </div>
     </section>
@@ -1228,9 +1233,9 @@ function ProjectDetail({
           </h1>
         </div>
         <div className="hero-bottom">
-          <Link href="/projects">
+          <a href="/projects">
             <ArrowLeft size={16} /> All projects
-          </Link>
+          </a>
           <a href="#project-gallery">
             Explore the collection <ArrowDown size={16} />
           </a>
@@ -1326,14 +1331,14 @@ function ProjectDetail({
       </Dialog>
       <section className="next-project">
         <span className="eyebrow">NEXT PROJECT</span>
-        <Link href={`/projects/${next.slug}`} data-cursor="Explore">
+        <a href={`/projects/${next.slug}`} data-cursor="Explore">
           <MotionHeading>
             {next.title}
             <br />
             <em>{next.place}</em>
           </MotionHeading>
           <Arrow />
-        </Link>
+        </a>
       </section>
       <ContactBand />
     </>
@@ -1461,7 +1466,7 @@ function ContactForm() {
         <p className="form-note">
           By sending, you agree that CDRC may use these details to respond to
           your enquiry.{" "}
-          <Link href="/privacy">Read our privacy information.</Link>
+          <a href="/privacy">Read our privacy information.</a>
         </p>
         <button
           type="submit"
