@@ -1345,6 +1345,8 @@ function ProjectDetail({
   );
 }
 function ContactForm() {
+  const staticContactPreview =
+    process.env.NEXT_PUBLIC_STATIC_CONTACT_FORM === "true";
   const [status, setStatus] = useState<
     "idle" | "sending" | "success" | "error"
   >("idle");
@@ -1387,6 +1389,12 @@ function ContactForm() {
           if (!requestId.current || lastPayload.current !== payload) {
             requestId.current = crypto.randomUUID();
             lastPayload.current = payload;
+          }
+          if (staticContactPreview) {
+            setStatus("success");
+            requestId.current = "";
+            form.reset();
+            return;
           }
           try {
             const response = await fetch("/api/contact", {
@@ -1464,8 +1472,9 @@ function ContactForm() {
           </label>
         </div>
         <p className="form-note">
-          By sending, you agree that CDRC may use these details to respond to
-          your enquiry.{" "}
+          {staticContactPreview
+            ? "Enquiries will be connected before the final launch. "
+            : "By sending, you agree that CDRC may use these details to respond to your enquiry. "}
           <a href="/privacy">Read our privacy information.</a>
         </p>
         <button
@@ -1481,8 +1490,9 @@ function ContactForm() {
             <>
               <Check size={22} />
               <p>
-                Your enquiry has been saved. Thank you for sharing your project
-                with us.
+                {staticContactPreview
+                  ? "Thank you for sharing your interest. The enquiry channel will be connected before launch."
+                  : "Your enquiry has been saved. Thank you for sharing your project with us."}
               </p>
             </>
           )}

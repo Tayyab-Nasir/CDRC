@@ -1,9 +1,12 @@
 import type { Metadata } from "next";
 import "./globals.css";
+
+const siteOrigin =
+  process.env.NEXT_PUBLIC_SITE_URL ??
+  "https://cdrc-design-studio.tayyab-nasir007.chatgpt.site";
+
 export const metadata: Metadata = {
-  metadataBase: new URL(
-    "https://cdrc-design-studio.tayyab-nasir007.chatgpt.site",
-  ),
+  metadataBase: new URL(siteOrigin),
   title: {
     default: "CDRC — Architecture & Interior Design",
     template: "%s — CDRC",

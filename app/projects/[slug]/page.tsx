@@ -1,6 +1,11 @@
 import Site from "../../site";
 import { projects } from "../../content";
 import { notFound } from "next/navigation";
+
+export function generateStaticParams() {
+  return projects.map((project) => ({ slug: project.slug }));
+}
+
 export async function generateMetadata({
   params,
 }: {

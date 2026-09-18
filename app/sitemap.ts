@@ -1,7 +1,11 @@
 import type { MetadataRoute } from "next";
+
+export const dynamic = "force-static";
 import { projects } from "./content";
 
-const origin = "https://cdrc-design-studio.tayyab-nasir007.chatgpt.site";
+const origin =
+  process.env.NEXT_PUBLIC_SITE_URL ??
+  "https://cdrc-design-studio.tayyab-nasir007.chatgpt.site";
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const pages = [
