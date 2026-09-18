@@ -42,7 +42,8 @@ type Page =
   | "services"
   | "contact"
   | "project"
-  | "privacy";
+  | "privacy"
+  | "not-found";
 const image = (name: string) => "/images/" + name;
 function BrandLogo({ className = "" }: { className?: string }) {
   return (
@@ -71,33 +72,44 @@ function LogoMark({ className = "" }: { className?: string }) {
     </span>
   );
 }
+function motionWords(nodes: ReactNode): ReactNode {
+  return Children.map(nodes, (child) => {
+    if (typeof child === "string")
+      return child.split(/(\s+)/).map((word, i) =>
+        /\S/.test(word) ? (
+          <span className="word-clip" key={i}>
+            <span className="word-inner">{word}</span>
+          </span>
+        ) : (
+          word
+        ),
+      );
+    if (
+      isValidElement<{ children?: ReactNode }>(child) &&
+      child.props.children
+    )
+      return cloneElement(child, {}, motionWords(child.props.children));
+    return child;
+  });
+}
 function MotionHeading({
   children,
   ...props
 }: React.HTMLAttributes<HTMLHeadingElement>) {
-  const words = (nodes: ReactNode): ReactNode =>
-    Children.map(nodes, (child) => {
-      if (typeof child === "string")
-        return child.split(/(\s+)/).map((word, i) =>
-          /\S/.test(word) ? (
-            <span className="word-clip" key={i}>
-              <span className="word-inner">{word}</span>
-            </span>
-          ) : (
-            word
-          ),
-        );
-      if (
-        isValidElement<{ children?: ReactNode }>(child) &&
-        child.props.children
-      )
-        return cloneElement(child, {}, words(child.props.children));
-      return child;
-    });
   return (
     <h2 {...props} className={`motion-heading ${props.className ?? ""}`}>
-      {words(children)}
+      {motionWords(children)}
     </h2>
+  );
+}
+function MotionTitle({
+  children,
+  ...props
+}: React.HTMLAttributes<HTMLHeadingElement>) {
+  return (
+    <h1 {...props} className={`motion-heading ${props.className ?? ""}`}>
+      {motionWords(children)}
+    </h1>
   );
 }
 const Arrow = () => <ArrowUpRight size={20} strokeWidth={1.3} />;
@@ -465,7 +477,11 @@ export default function Site({ page, slug }: { page: Page; slug?: string }) {
             ["/services", "Expertise"],
           ].map(([href, label]) => (
             <Link
-              aria-current={pathname === href ? "page" : undefined}
+              aria-current={
+                pathname === href || pathname.startsWith(`${href}/`)
+                  ? "page"
+                  : undefined
+              }
               href={href}
               key={href}
             >
@@ -475,6 +491,7 @@ export default function Site({ page, slug }: { page: Page; slug?: string }) {
         </nav>
         <div className="nav-actions">
           <button
+            type="button"
             className="header-motion"
             aria-label={motion ? "Turn motion off" : "Turn motion on"}
             aria-pressed={motion}
@@ -492,7 +509,11 @@ export default function Site({ page, slug }: { page: Page; slug?: string }) {
           </Link>
           <Dialog open={menu} onOpenChange={setMenu}>
             <DialogTrigger asChild>
-              <button className="menu-toggle" aria-label="Open menu">
+              <button
+                type="button"
+                className="menu-toggle"
+                aria-label="Open menu"
+              >
                 <Menu size={23} />
               </button>
             </DialogTrigger>
@@ -660,6 +681,40 @@ export default function Site({ page, slug }: { page: Page; slug?: string }) {
             </section>
           </>
         )}
+        {page === "not-found" && (
+          <>
+            <PageHeading
+              tag="404 / PAGE NOT FOUND"
+              first="This space has"
+              second="moved on."
+              description="The page may have changed, but the studio is still here. Continue through our work, expertise or project enquiry page."
+            />
+            <section className="not-found-links section-pad">
+              {[
+                ["/", "Return home", "Begin again from the main studio page."],
+                [
+                  "/projects",
+                  "Explore projects",
+                  "View residential and commercial work.",
+                ],
+                [
+                  "/contact",
+                  "Start a conversation",
+                  "Tell us about your space and what you have in mind.",
+                ],
+              ].map(([href, label, description], index) => (
+                <Link href={href} key={href} data-reveal>
+                  <span>0{index + 1}</span>
+                  <div>
+                    <h2>{label}</h2>
+                    <p>{description}</p>
+                  </div>
+                  <Arrow />
+                </Link>
+              ))}
+            </section>
+          </>
+        )}
       </main>
       <footer className="footer" inert={loading && motion}>
         <div className="footer-top">
@@ -701,6 +756,7 @@ export default function Site({ page, slug }: { page: Page; slug?: string }) {
           </span>
           <Link href="/privacy">Privacy</Link>
           <button
+            type="button"
             onClick={() => {
               setMotion(!motion);
               localStorage.setItem("cdrc-motion", motion ? "off" : "on");
@@ -863,6 +919,7 @@ function GlobalPresence() {
           <div className="presence-markers" aria-label="Choose a region">
             {presenceRegions.map((region, index) => (
               <button
+                type="button"
                 key={region.name}
                 className={`presence-marker ${region.className}`}
                 aria-label={`Show ${region.name}`}
@@ -1061,28 +1118,36 @@ function PageHeading({
   return (
     <section className="page-heading">
       <span className="eyebrow">{tag}</span>
-      <h1 data-reveal>
+      <MotionTitle>
         {first}
         <br />
         <em>{second}</em>
-      </h1>
+      </MotionTitle>
       {description && <p data-reveal>{description}</p>}
     </section>
   );
 }
 function ProjectIndex() {
   const [filter, setFilter] = useState("All");
+  const filters = ["All", "Residential", "Commercial"] as const;
   return (
     <section className="project-index section-pad">
       <div className="project-filters" aria-label="Filter projects">
-        {["All", "Residential", "Commercial"].map((f) => (
+        {filters.map((f) => (
           <button
+            type="button"
             key={f}
             onClick={() => setFilter(f)}
             aria-pressed={filter === f}
           >
             {f}
-            <sup>{f === "All" ? "04" : f === "Residential" ? "03" : "01"}</sup>
+            <sup>
+              {String(
+                f === "All"
+                  ? projects.length
+                  : projects.filter((project) => project.category === f).length,
+              ).padStart(2, "0")}
+            </sup>
           </button>
         ))}
       </div>
@@ -1094,6 +1159,7 @@ function ProjectIndex() {
               href={`/projects/${p.slug}`}
               className="project-card"
               data-cursor="Explore"
+              data-reveal
               key={p.slug}
             >
               <div className="project-image">
@@ -1182,8 +1248,10 @@ function ProjectDetail({
       <section id="project-gallery" className="detail-gallery section-pad">
         {project.gallery.map((photo, i) => (
           <button
+            type="button"
             className="gallery-image"
             data-cursor="View"
+            data-reveal
             key={photo}
             onClick={(e) => {
               galleryTrigger.current = e.currentTarget;
@@ -1233,6 +1301,7 @@ function ProjectDetail({
               />
               <div className="lightbox-controls">
                 <button
+                  type="button"
                   className="round-button"
                   aria-label="Previous photograph"
                   onClick={() => setSelected((selected + count - 1) % count)}
@@ -1243,6 +1312,7 @@ function ProjectDetail({
                   {selected + 1} / {count}
                 </span>
                 <button
+                  type="button"
                   className="round-button"
                   aria-label="Next photograph"
                   onClick={() => setSelected((selected + 1) % count)}
@@ -1295,6 +1365,13 @@ function ContactForm() {
         </a>
       </aside>
       <form
+        aria-busy={status === "sending"}
+        onChange={() => {
+          if (status === "success" || status === "error") {
+            setStatus("idle");
+            setError("");
+          }
+        }}
         onSubmit={async (e) => {
           e.preventDefault();
           if (status === "sending") return;
@@ -1386,7 +1463,11 @@ function ContactForm() {
           your enquiry.{" "}
           <Link href="/privacy">Read our privacy information.</Link>
         </p>
-        <button className="submit-button" disabled={status === "sending"}>
+        <button
+          type="submit"
+          className="submit-button"
+          disabled={status === "sending"}
+        >
           {status === "sending" ? "Sending…" : "Send your enquiry"}
           <Arrow />
         </button>

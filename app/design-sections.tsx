@@ -174,14 +174,14 @@ export function Expertise({
             </div>
             <div className="discipline-bottom">
               <p>{discipline.summary}</p>
-              <a
+              <Link
                 className="discipline-link"
                 href={`/services#${slugs[i]}`}
                 onClick={() => full && setSelected(slugs[i])}
               >
                 Explore {discipline.title.toLowerCase()}
                 <ArrowUpRight size={19} />
-              </a>
+              </Link>
             </div>
           </article>
         ))}
@@ -229,7 +229,7 @@ export function Expertise({
             </p>
           </div>
           {services.slice(3).map((service, i) => (
-            <a
+            <Link
               key={service.title}
               href={`/services#${slugs[i + 3]}`}
               className="specialism-link"
@@ -238,7 +238,7 @@ export function Expertise({
               <h3>{service.title}</h3>
               <p>{service.details}</p>
               <ArrowUpRight />
-            </a>
+            </Link>
           ))}
         </div>
       )}
@@ -455,6 +455,7 @@ export function Process({ motion }: { motion: boolean }) {
             </div>
             {process.map((step, i) => (
               <button
+                type="button"
                 key={step.number}
                 aria-label={`${step.number} ${step.title}`}
                 onClick={() => goToStep(i)}

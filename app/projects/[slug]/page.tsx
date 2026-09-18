@@ -9,7 +9,7 @@ export async function generateMetadata({
   const { slug } = await params;
   const p = projects.find((p) => p.slug === slug);
   return {
-    title: p ? `${p.title}, ${p.place} — CDRC` : "Project — CDRC",
+    title: p ? `${p.title}, ${p.place}` : "Project",
     description: p?.description,
   };
 }
