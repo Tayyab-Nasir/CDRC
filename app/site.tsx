@@ -760,6 +760,14 @@ export default function Site({ page, slug }: { page: Page; slug?: string }) {
             © {new Date().getFullYear()} Canadian Design Resource Center
           </span>
           <a href="/privacy">Privacy</a>
+          <a
+            href="https://nasyrtech.com"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="footer-credit"
+          >
+            Website design and development by NasyrTech
+          </a>
           <button
             type="button"
             onClick={() => {
